@@ -6,7 +6,7 @@
  *              app's importer.
  *
  * Authors: Bahey Shalash
- * Version: 0.2
+ * Version: 0.3
  * Date: 23/12/2026
  */
 
@@ -28,6 +28,8 @@ public enum ExportFormat: String, CaseIterable, Sendable {
     case appleJournal = "apple-journal"
     /// The library of Notes on the Mac, its folder rather than an export.
     case appleNotes = "apple-notes"
+    /// Sections of Microsoft OneNote, `.one`.
+    case oneNote = "onenote"
     case tomboy
     /// Samsung Notes' own files, which are recognised to say why they are not read.
     case samsungNotes = "samsung-notes"
@@ -47,6 +49,7 @@ public enum ExportFormat: String, CaseIterable, Sendable {
         case .logseq: return "Logseq"
         case .appleJournal: return "Apple Journal"
         case .appleNotes: return "Apple Notes"
+        case .oneNote: return "OneNote"
         case .tomboy: return "Tomboy"
         case .samsungNotes: return "Samsung Notes"
         case .markdown: return "Markdown"
@@ -72,6 +75,8 @@ public enum AppImporter {
 
         // First, as the library holds the files of its notes, which may be of any kind.
         if files.contains(where: { $0.name.lowercased() == AppleNotesImporter.databaseName.lowercased() }) { return .appleNotes }
+        // Likewise, a notebook may have files of any kind beside its sections.
+        if await holdsOneNote(files) { return .oneNote }
         if has("enex") { return .evernote }
         if has("textpack") || has("bear2bk") || has("bearbk") || files.contains(where: { $0.pathComponents.dropLast().contains(where: { $0.lowercased().hasSuffix(".textbundle") }) }) {
             return .textBundle
@@ -94,6 +99,14 @@ public enum AppImporter {
         if has("csv") || has("tsv") { return .csv }
         if has("sdocx") || has("sdoc") { return .samsungNotes }
         return nil
+    }
+
+    /// Whether one of `files` starts as a file of OneNote does. Files with other names are looked at when there are few, as
+    /// for a section picked alone.
+    private static func holdsOneNote(_ files: [ExportFile]) async -> Bool {
+        let named = files.filter { OneNoteImporter.isNamedAsOneNote($0) }
+        for file in named.isEmpty && files.count <= sampledFileCount ? files : Array(named.prefix(sampledFileCount)) where await OneNoteImporter.kind(of: file) != nil { return true }
+        return false
     }
 
     /// The first piece of a file, empty when it cannot be read.
@@ -134,8 +147,8 @@ public enum AppImporter {
 
     /// Imports `tree` into `destination` with the importer of its format, or of `format` when the host names one.
     ///
-    /// `temporaryStorage` holds notes packed in zips of their own, and a database inside a zip, while they are read. `exportYear` is the year Notion's
-    /// dates without one are read in.
+    /// `temporaryStorage` holds notes packed in zips of their own, and a database or a section of OneNote inside a zip, while they are read.
+    /// `exportYear` is the year Notion's dates without one are read in.
     public static func importExport(_ tree: ExportFileTree, as format: ExportFormat? = nil, into destination: any ImportDestination,
                                     options: AppImportOptions, temporaryStorage: any TemporaryStorage, exportYear: Int) async throws -> AppImportResult {
         var chosen = format
@@ -158,6 +171,7 @@ public enum AppImporter {
         case .logseq: return try await LogseqImporter.importExport(tree, into: destination, options: options)
         case .appleJournal: return try await AppleJournalImporter.importExport(tree, into: destination, options: options)
         case .appleNotes: return try await AppleNotesImporter.importExport(tree, into: destination, options: options, temporaryStorage: temporaryStorage)
+        case .oneNote: return try await OneNoteImporter.importExport(tree, into: destination, options: options, temporaryStorage: temporaryStorage)
         case .tomboy: return try await TomboyImporter.importExport(tree, into: destination, options: options)
         case .samsungNotes:
             throw AppImportError.unsupported("Samsung Notes' own files (.sdocx) are not read: Samsung does not publish what they hold. In Samsung Notes, choose "

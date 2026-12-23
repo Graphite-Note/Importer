@@ -7,7 +7,7 @@
  *              file is read piece by piece when its turn comes, or by range where a format needs it (a database).
  *
  * Authors: Bahey Shalash
- * Version: 0.5
+ * Version: 0.6
  * Date: 23/12/2026
  */
 
@@ -256,15 +256,15 @@ public struct ExportFileTree: Sendable {
 }
 
 /// A picked file read piece by piece from its source.
-struct SourceReader: ExportFileReading {
+package struct SourceReader: ExportFileReading {
     let source: any RandomAccessSource
     private var offset: UInt64 = 0
 
-    init(source: any RandomAccessSource) {
+    package init(source: any RandomAccessSource) {
         self.source = source
     }
 
-    mutating func read() async throws -> [UInt8]? {
+    package mutating func read() async throws -> [UInt8]? {
         let left = source.size - offset
         guard left > 0 else { return nil }
         let piece = try await source.read(at: offset, count: Int(min(UInt64(ZipEntryReader.pieceSize), left)))

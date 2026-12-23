@@ -7,7 +7,7 @@
  *              shortest name that is one file's alone.
  *
  * Authors: Bahey Shalash
- * Version: 0.3
+ * Version: 0.4
  * Date: 23/12/2026
  */
 
@@ -73,7 +73,7 @@ public enum AppImportError: Error, Equatable, Sendable, CustomStringConvertible 
         case .notRecognised:
             return "No note app's export was recognised in this file. The exports read are Notion (HTML), Evernote (.enex), Bear "
                 + "(.bear2bk) and TextBundle, Google Keep (Google Takeout), Roam Research (JSON), Logseq, Apple Journal, Tomboy, "
-                + "Apple Notes (the Mac's folder group.com.apple.notes), and folders of Markdown, HTML or CSV files."
+                + "Apple Notes (the Mac's folder group.com.apple.notes), Microsoft OneNote (.one), and folders of Markdown, HTML or CSV files."
         }
     }
 }
@@ -172,6 +172,15 @@ struct ImportSession {
     /// Takes a note's name for `title` in `folder`.
     mutating func claimNote(titled title: String, in folder: VaultPath) async throws -> VaultPath {
         try await claimFile(stem: VaultFileName.stem(forTitle: title), pathExtension: "md", in: folder)
+    }
+
+    /// Takes a note's name for `title` in `folder`, and the folder of that name for the pages below it.
+    mutating func claimNoteWithFolder(titled title: String, in folder: VaultPath) async throws -> (note: VaultPath, folder: VaultPath) {
+        if folderNames[folder] == nil { folderNames[folder] = try await names(in: folder) }
+        let stem = folderNames[folder, default: VaultFolderNames()].claimStem(VaultFileName.stem(forTitle: title), withEachOf: ["md", nil])
+        let path = folder.appending("\(stem).md") ?? folder
+        linkNameCounts[ImportSession.linkName(of: path).lowercased(), default: 0] += 1
+        return (path, folder.appending(stem) ?? folder)
     }
 
     /// Takes a name for the file `name` in `folder`, cleaned as every vault name is.
