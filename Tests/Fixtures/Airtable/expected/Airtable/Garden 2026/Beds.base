@@ -1,0 +1,23 @@
+filters: file.folder == "Airtable/Garden 2026/Beds"
+formulas:
+  title: file.asLink(if(note.title, note.title, file.basename))
+properties:
+  formula.title:
+    displayName: Bed
+views:
+  - type: table
+    name: Grid view
+    order:
+      - formula.title
+      - Area
+      - Plants
+      - Neighbours
+      - Photos
+  - type: table
+    name: Board
+    order:
+      - formula.title
+      - Area
+      - Plants
+      - Neighbours
+      - Photos

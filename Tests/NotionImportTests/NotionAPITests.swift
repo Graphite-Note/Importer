@@ -146,6 +146,31 @@ struct NotionAPITests {
         #expect(await transport.requests.allSatisfy { !$0.request.isNotionAPI })
     }
 
+    @Test("A server that stops giving ranges part way gives the rest of the file, not its beginning again")
+    func rangesThatStop() async throws {
+        let clock = VirtualClock()
+        let file = (0..<25).map { UInt8($0) }
+        let transport = ScriptedTransport(clock: clock) { _, count in
+            count == 0
+                ? NotionResponse(status: 206, headers: [NotionHeader(name: "Content-Range", value: "bytes 0-9/25")], body: Array(file[0..<10]))
+                : NotionResponse(status: 200, headers: [], body: file)
+        }
+        let client = NotionAPIClient(transport: transport, clock: clock)
+        var received: [UInt8] = []
+        try await client.download("https://files.example.com/big.bin", pieceSize: 10) { received += $0 }
+        #expect(received == file)
+    }
+
+    @Test("A Retry-After too large for any clock gives up instead of crashing", arguments: ["9223372036854775807", "-5"])
+    func impossibleRetryAfter(seconds: String) async throws {
+        let clock = VirtualClock()
+        let transport = ScriptedTransport(clock: clock) { _, _ in
+            jsonResponse(429, #"{"message":"slow down"}"#, headers: [NotionHeader(name: "Retry-After", value: seconds)])
+        }
+        let client = NotionAPIClient(transport: transport, clock: clock, policy: NotionRequestPolicy(giveUpAfterMilliseconds: 120_000))
+        await #expect(throws: NotionAPIError.unavailable("Notion asked to slow down (429)")) { try await client.get("pages/1") }
+    }
+
     // MARK: Pages and databases from the fixtures
 
     @Test("The example page converts block by block as recorded, close to Obsidian Importer's note")

@@ -57,6 +57,15 @@ struct VaultFileNameTests {
         #expect(names.claim(stem: "Week 1") == "Week 1")
     }
 
+    @Test func numberedNamesPassOverTheOnesTakenInBetween() {
+        var names = VaultFolderNames(existingNames: ["Week 1 2.md"])
+        #expect(names.claim(stem: "Week 1", pathExtension: "md") == "Week 1.md")
+        #expect(names.claim(stem: "Week 1 4", pathExtension: "md") == "Week 1 4.md")
+        #expect(names.claim(stem: "Week 1", pathExtension: "md") == "Week 1 3.md")
+        #expect(names.claim(stem: "Week 1", pathExtension: "md") == "Week 1 5.md")
+        #expect(names.claim(stem: "Week 1", pathExtension: "pdf") == "Week 1.pdf")
+    }
+
     @Test func namesAlreadyInTheFolderAreNotTakenAgain() {
         var names = VaultFolderNames(existingNames: ["Résumé.md"])
         #expect(names.claim(stem: "Re\u{301}sume\u{301}", pathExtension: "md") == "Re\u{301}sume\u{301} 2.md")

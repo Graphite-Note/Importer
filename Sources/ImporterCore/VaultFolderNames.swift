@@ -6,8 +6,8 @@
  *              "Title.md" and "Title 2.md" instead of one overwriting the other.
  *
  * Authors: Bahey Shalash
- * Version: 0.2
- * Date: 26/11/2026
+ * Version: 0.3
+ * Date: 23/12/2026
  */
 
 /// The names taken in one folder of an import.
@@ -18,6 +18,9 @@
 /// "Week 1" of its subpages can sit side by side, as Obsidian's Importer and Notion's export place them.
 public struct VaultFolderNames: Sendable {
     private var takenNames: Set<String>
+    /// The first number `claim` has not tried for a stem and its extension: the ones before it are taken, so thousands of
+    /// notes of one title are not each counted through again.
+    private var nextNumbers: [String: Int] = [:]
 
     /// A folder holding the names `existingNames` already, such as the files found in it before the import.
     public init(existingNames: some Sequence<String> = []) {
@@ -27,14 +30,16 @@ public struct VaultFolderNames: Sendable {
     /// Takes the first free name of `stem`, `stem 2`, `stem 3` and so on, followed by `.pathExtension` when an extension
     /// is given, and returns it.
     public mutating func claim(stem: String, pathExtension: String? = nil) -> String {
-        var number = 1
+        let key = stem.lowercased() + "\u{0}" + (pathExtension?.lowercased() ?? "")
+        var number = nextNumbers[key] ?? 1
         while true {
             let numberedStem = number == 1 ? stem : "\(stem) \(number)"
             let name = pathExtension.map { "\(numberedStem).\($0)" } ?? numberedStem
+            number += 1
             if takenNames.insert(name.lowercased()).inserted {
+                nextNumbers[key] = number
                 return name
             }
-            number += 1
         }
     }
 

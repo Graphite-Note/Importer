@@ -1,0 +1,215 @@
+filters: file.folder == "Airtable/Garden 2026/Plants"
+formulas:
+  title: file.asLink(if(note.title, note.title, file.basename))
+properties:
+  formula.title:
+    displayName: Name
+  note.tags:
+    displayName: Tags
+  note.Title (field):
+    displayName: Title
+views:
+  - type: table
+    name: Main grid
+    order:
+      - formula.title
+      - Kind
+      - tags
+      - Price
+      - Alive
+      - Beds
+      - Title (field)
+      - note.No.
+  - type: kanban
+    name: By kind
+    groupBy:
+      property: note.Kind
+      direction: ASC
+    groupOrder:
+      - ""
+      - Herb
+      - Tree
+    order:
+      - formula.title
+      - Kind
+      - tags
+      - Price
+      - Germination
+      - Watering
+      - Stars
+      - Alive
+      - Sown
+      - Last watered
+      - Photos
+      - Beds
+      - Bed areas
+      - Keeper
+      - Helpers
+      - Label
+      - Shop
+      - Summary
+      - note.No.
+      - Seller e-mail
+      - Seller phone
+      - Page
+      - Next watering
+      - Total area
+      - Bed count
+      - Added
+      - Added by
+      - Title (field)
+      - Yield per bed
+      - Bed photos
+      - Bed neighbours
+      - Changed
+      - Changed by
+      - Source
+  - type: cards
+    name: Pictures
+    order:
+      - formula.title
+      - Kind
+      - tags
+      - Price
+      - Germination
+      - Watering
+      - Stars
+      - Alive
+      - Sown
+      - Last watered
+      - Photos
+      - Beds
+      - Bed areas
+      - Keeper
+      - Helpers
+      - Label
+      - Shop
+      - Summary
+      - note.No.
+      - Seller e-mail
+      - Seller phone
+      - Page
+      - Next watering
+      - Total area
+      - Bed count
+      - Added
+      - Added by
+      - Title (field)
+      - Yield per bed
+      - Bed photos
+      - Bed neighbours
+      - Changed
+      - Changed by
+      - Source
+    image: note.Photos
+  - type: table
+    name: Sowing
+    order:
+      - formula.title
+      - Kind
+      - tags
+      - Price
+      - Germination
+      - Watering
+      - Stars
+      - Alive
+      - Sown
+      - Last watered
+      - Photos
+      - Beds
+      - Bed areas
+      - Keeper
+      - Helpers
+      - Label
+      - Shop
+      - Summary
+      - note.No.
+      - Seller e-mail
+      - Seller phone
+      - Page
+      - Next watering
+      - Total area
+      - Bed count
+      - Added
+      - Added by
+      - Title (field)
+      - Yield per bed
+      - Bed photos
+      - Bed neighbours
+      - Changed
+      - Changed by
+      - Source
+  - type: table
+    name: Seasons
+    order:
+      - formula.title
+      - Kind
+      - tags
+      - Price
+      - Germination
+      - Watering
+      - Stars
+      - Alive
+      - Sown
+      - Last watered
+      - Photos
+      - Beds
+      - Bed areas
+      - Keeper
+      - Helpers
+      - Label
+      - Shop
+      - Summary
+      - note.No.
+      - Seller e-mail
+      - Seller phone
+      - Page
+      - Next watering
+      - Total area
+      - Bed count
+      - Added
+      - Added by
+      - Title (field)
+      - Yield per bed
+      - Bed photos
+      - Bed neighbours
+      - Changed
+      - Changed by
+      - Source
+  - type: table
+    name: Plan
+    order:
+      - formula.title
+      - Kind
+      - tags
+      - Price
+      - Germination
+      - Watering
+      - Stars
+      - Alive
+      - Sown
+      - Last watered
+      - Photos
+      - Beds
+      - Bed areas
+      - Keeper
+      - Helpers
+      - Label
+      - Shop
+      - Summary
+      - note.No.
+      - Seller e-mail
+      - Seller phone
+      - Page
+      - Next watering
+      - Total area
+      - Bed count
+      - Added
+      - Added by
+      - Title (field)
+      - Yield per bed
+      - Bed photos
+      - Bed neighbours
+      - Changed
+      - Changed by
+      - Source

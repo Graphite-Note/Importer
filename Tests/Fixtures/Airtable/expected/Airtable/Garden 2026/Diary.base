@@ -1,0 +1,11 @@
+filters: file.folder == "Airtable/Garden 2026/Diary"
+properties:
+  file.name:
+    displayName: Entry
+views:
+  - type: table
+    name: Grid view
+    order:
+      - file.name
+      - Morning
+      - Evening

@@ -6,8 +6,8 @@
  *              vault, and the comparison of a fixture's import with the vault expected of it.
  *
  * Authors: Bahey Shalash
- * Version: 0.1
- * Date: 22/12/2026
+ * Version: 0.2
+ * Date: 23/12/2026
  */
 
 import Foundation
@@ -77,24 +77,29 @@ extension AppImportResult {
 /// Imports the fixture `name` and compares the vault with the one in its `expected` folder, file by file.
 func compareFixture(_ name: String, tree: ExportFileTree, format: ExportFormat, sourceLocation: SourceLocation = #_sourceLocation) async throws {
     #expect(await AppImporter.recognise(tree) == format, sourceLocation: sourceLocation)
-    let expected = fixturesFolder.appendingPathComponent(name).appendingPathComponent("expected")
     try await importing(tree, options: options(into: name, secondsAhead: 3_600)) { vault, _ throws in
-        if isRecordingExpectedFiles {
-            try? FileManager.default.removeItem(at: expected)
-            for path in vault.filePaths() {
-                let target = expected.appendingPathComponent(path)
-                try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try FileManager.default.copyItem(at: vault.folder.appendingPathComponent(path), to: target)
-            }
+        try compareWithExpected(vault, of: name, sourceLocation: sourceLocation)
+    }
+}
+
+/// Compares `vault` with the folder `expected` of the fixture `name`, file by file.
+func compareWithExpected(_ vault: TemporaryVault, of name: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+    let expected = fixturesFolder.appendingPathComponent(name).appendingPathComponent("expected")
+    if isRecordingExpectedFiles {
+        try? FileManager.default.removeItem(at: expected)
+        for path in vault.filePaths() {
+            let target = expected.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: vault.folder.appendingPathComponent(path), to: target)
         }
-        #expect(vault.filePaths() == relativeFilePaths(under: expected), sourceLocation: sourceLocation)
-        for path in relativeFilePaths(under: expected) where vault.exists(path) {
-            let written = try Data(contentsOf: vault.folder.appendingPathComponent(path))
-            let wanted = try Data(contentsOf: expected.appendingPathComponent(path))
-            guard written != wanted else { continue }
-            let differences = lineDifferences(from: String(decoding: wanted, as: UTF8.self), to: String(decoding: written, as: UTF8.self))
-            Issue.record("\(path) differs:\n\(differences)", sourceLocation: sourceLocation)
-        }
+    }
+    #expect(vault.filePaths() == relativeFilePaths(under: expected), sourceLocation: sourceLocation)
+    for path in relativeFilePaths(under: expected) where vault.exists(path) {
+        let written = try Data(contentsOf: vault.folder.appendingPathComponent(path))
+        let wanted = try Data(contentsOf: expected.appendingPathComponent(path))
+        guard written != wanted else { continue }
+        let differences = lineDifferences(from: String(decoding: wanted, as: UTF8.self), to: String(decoding: written, as: UTF8.self))
+        Issue.record("\(path) differs:\n\(differences)", sourceLocation: sourceLocation)
     }
 }
 

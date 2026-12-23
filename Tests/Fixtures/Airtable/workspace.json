@@ -1,0 +1,892 @@
+{
+ "bases": [
+  {
+   "id": "app00000000000001",
+   "name": "Garden: 2026",
+   "permissionLevel": "read"
+  },
+  {
+   "id": "app00000000000002",
+   "name": "Private",
+   "permissionLevel": "interfaceOnly"
+  }
+ ],
+ "tables": {
+  "app00000000000001": [
+   {
+    "id": "tbl00000000000001",
+    "name": "Plants",
+    "description": "Everything that grows",
+    "primaryFieldId": "fld00000000000001",
+    "fields": [
+     {
+      "id": "fld00000000000001",
+      "name": "Name",
+      "type": "singleLineText",
+      "description": "The common name"
+     },
+     {
+      "id": "fld00000000000002",
+      "name": "Kind",
+      "type": "singleSelect",
+      "options": {
+       "choices": [
+        {
+         "id": "selA",
+         "name": "Herb",
+         "color": "greenLight2"
+        },
+        {
+         "id": "selB",
+         "name": "Tree",
+         "color": "redBright"
+        }
+       ]
+      }
+     },
+     {
+      "id": "fld00000000000003",
+      "name": "Tags",
+      "type": "multipleSelects",
+      "options": {
+       "choices": [
+        {
+         "id": "selC",
+         "name": "full sun"
+        },
+        {
+         "id": "selD",
+         "name": "edible"
+        }
+       ]
+      }
+     },
+     {
+      "id": "fld00000000000004",
+      "name": "Price",
+      "type": "currency",
+      "options": {
+       "precision": 2,
+       "symbol": "€"
+      }
+     },
+     {
+      "id": "fld00000000000005",
+      "name": "Germination",
+      "type": "percent",
+      "options": {
+       "precision": 1
+      }
+     },
+     {
+      "id": "fld00000000000006",
+      "name": "Watering",
+      "type": "duration",
+      "options": {
+       "durationFormat": "h:mm"
+      }
+     },
+     {
+      "id": "fld00000000000007",
+      "name": "Stars",
+      "type": "rating",
+      "options": {
+       "icon": "star",
+       "max": 5,
+       "color": "yellowBright"
+      }
+     },
+     {
+      "id": "fld00000000000008",
+      "name": "Alive",
+      "type": "checkbox",
+      "options": {
+       "icon": "check",
+       "color": "greenBright"
+      }
+     },
+     {
+      "id": "fld00000000000009",
+      "name": "Sown",
+      "type": "date",
+      "options": {
+       "dateFormat": {
+        "name": "iso",
+        "format": "YYYY-MM-DD"
+       }
+      }
+     },
+     {
+      "id": "fld00000000000010",
+      "name": "Last watered",
+      "type": "dateTime",
+      "options": {
+       "timeZone": "Europe/Zurich",
+       "dateFormat": {
+        "name": "iso",
+        "format": "YYYY-MM-DD"
+       },
+       "timeFormat": {
+        "name": "24hour",
+        "format": "HH:mm"
+       }
+      }
+     },
+     {
+      "id": "fld00000000000011",
+      "name": "Notes",
+      "type": "richText"
+     },
+     {
+      "id": "fld00000000000012",
+      "name": "Photos",
+      "type": "multipleAttachments",
+      "options": {
+       "isReversed": false
+      }
+     },
+     {
+      "id": "fld00000000000013",
+      "name": "Beds",
+      "type": "multipleRecordLinks",
+      "options": {
+       "linkedTableId": "tbl00000000000002",
+       "isReversed": false,
+       "prefersSingleRecordLink": false,
+       "inverseLinkFieldId": "fld00000000000033"
+      }
+     },
+     {
+      "id": "fld00000000000014",
+      "name": "Bed areas",
+      "type": "multipleLookupValues",
+      "options": {
+       "isValid": true,
+       "recordLinkFieldId": "fld00000000000013",
+       "fieldIdInLinkedTable": "fld00000000000032",
+       "result": {
+        "type": "number",
+        "options": {
+         "precision": 1
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000015",
+      "name": "Keeper",
+      "type": "singleCollaborator",
+      "options": {}
+     },
+     {
+      "id": "fld00000000000016",
+      "name": "Helpers",
+      "type": "multipleCollaborators",
+      "options": {}
+     },
+     {
+      "id": "fld00000000000017",
+      "name": "Label",
+      "type": "barcode"
+     },
+     {
+      "id": "fld00000000000018",
+      "name": "Shop",
+      "type": "button"
+     },
+     {
+      "id": "fld00000000000019",
+      "name": "Summary",
+      "type": "aiText",
+      "options": {
+       "prompt": [
+        "Describe ",
+        {
+         "field": {
+          "fieldId": "fld00000000000001"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "id": "fld00000000000020",
+      "name": "No.",
+      "type": "autoNumber"
+     },
+     {
+      "id": "fld00000000000021",
+      "name": "Seller e-mail",
+      "type": "email"
+     },
+     {
+      "id": "fld00000000000022",
+      "name": "Seller phone",
+      "type": "phoneNumber"
+     },
+     {
+      "id": "fld00000000000023",
+      "name": "Page",
+      "type": "url"
+     },
+     {
+      "id": "fld00000000000024",
+      "name": "Next watering",
+      "type": "formula",
+      "options": {
+       "isValid": true,
+       "formula": "DATEADD({fld00000000000010}, 3, 'days')",
+       "referencedFieldIds": [
+        "fld00000000000010"
+       ],
+       "result": {
+        "type": "dateTime",
+        "options": {
+         "timeZone": "client"
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000025",
+      "name": "Total area",
+      "type": "rollup",
+      "options": {
+       "isValid": true,
+       "result": {
+        "type": "number",
+        "options": {
+         "precision": 1
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000026",
+      "name": "Bed count",
+      "type": "count",
+      "options": {
+       "isValid": true,
+       "recordLinkFieldId": "fld00000000000013"
+      }
+     },
+     {
+      "id": "fld00000000000027",
+      "name": "Added",
+      "type": "createdTime",
+      "options": {
+       "result": {
+        "type": "date",
+        "options": {
+         "dateFormat": {
+          "name": "iso",
+          "format": "YYYY-MM-DD"
+         }
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000028",
+      "name": "Added by",
+      "type": "createdBy"
+     },
+     {
+      "id": "fld00000000000029",
+      "name": "Title",
+      "type": "singleLineText"
+     },
+     {
+      "id": "fld00000000000030",
+      "name": "Yield per bed",
+      "type": "formula",
+      "options": {
+       "isValid": true,
+       "formula": "1/0",
+       "referencedFieldIds": [],
+       "result": {
+        "type": "number",
+        "options": {
+         "precision": 0
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000040",
+      "name": "Bed photos",
+      "type": "multipleLookupValues",
+      "options": {
+       "isValid": true,
+       "recordLinkFieldId": "fld00000000000013",
+       "fieldIdInLinkedTable": "fld00000000000035",
+       "result": {
+        "type": "multipleAttachments",
+        "options": {
+         "isReversed": false
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000041",
+      "name": "Bed neighbours",
+      "type": "multipleLookupValues",
+      "options": {
+       "isValid": true,
+       "recordLinkFieldId": "fld00000000000013",
+       "fieldIdInLinkedTable": "fld00000000000034",
+       "result": {
+        "type": "multipleRecordLinks",
+        "options": {
+         "linkedTableId": "tbl00000000000002"
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000042",
+      "name": "Changed",
+      "type": "lastModifiedTime",
+      "options": {
+       "isValid": true,
+       "referencedFieldIds": [],
+       "result": {
+        "type": "dateTime",
+        "options": {
+         "timeZone": "utc"
+        }
+       }
+      }
+     },
+     {
+      "id": "fld00000000000043",
+      "name": "Changed by",
+      "type": "lastModifiedBy"
+     },
+     {
+      "id": "fld00000000000044",
+      "name": "Source",
+      "type": "externalSyncSource",
+      "options": {
+       "choices": [
+        {
+         "id": "selS",
+         "name": "Nursery list"
+        }
+       ]
+      }
+     }
+    ],
+    "views": [
+     {
+      "id": "viw1",
+      "name": "Main grid",
+      "type": "grid",
+      "visibleFieldIds": [
+       "fld00000000000001",
+       "fld00000000000002",
+       "fld00000000000003",
+       "fld00000000000004",
+       "fld00000000000008",
+       "fld00000000000011",
+       "fld00000000000013",
+       "fld00000000000029",
+       "fld00000000000020"
+      ]
+     },
+     {
+      "id": "viw2",
+      "name": "By kind",
+      "type": "kanban"
+     },
+     {
+      "id": "viw3",
+      "name": "Pictures",
+      "type": "gallery"
+     },
+     {
+      "id": "viw4",
+      "name": "Sowing",
+      "type": "calendar"
+     },
+     {
+      "id": "viw5",
+      "name": "Report a plant",
+      "type": "form"
+     },
+     {
+      "id": "viw6",
+      "name": "Seasons",
+      "type": "timeline"
+     },
+     {
+      "id": "viw7",
+      "name": "Plan",
+      "type": "block"
+     }
+    ]
+   },
+   {
+    "id": "tbl00000000000002",
+    "name": "Beds",
+    "primaryFieldId": "fld00000000000031",
+    "fields": [
+     {
+      "id": "fld00000000000031",
+      "name": "Bed",
+      "type": "singleLineText"
+     },
+     {
+      "id": "fld00000000000032",
+      "name": "Area",
+      "type": "number",
+      "options": {
+       "precision": 1
+      }
+     },
+     {
+      "id": "fld00000000000033",
+      "name": "Plants",
+      "type": "multipleRecordLinks",
+      "options": {
+       "linkedTableId": "tbl00000000000001",
+       "isReversed": false,
+       "prefersSingleRecordLink": false
+      }
+     },
+     {
+      "id": "fld00000000000034",
+      "name": "Neighbours",
+      "type": "multipleRecordLinks",
+      "options": {
+       "linkedTableId": "tbl00000000000002",
+       "isReversed": false,
+       "prefersSingleRecordLink": false
+      }
+     },
+     {
+      "id": "fld00000000000035",
+      "name": "Photos",
+      "type": "multipleAttachments",
+      "options": {
+       "isReversed": false
+      }
+     },
+     {
+      "id": "fld00000000000036",
+      "name": "About",
+      "type": "multilineText"
+     }
+    ],
+    "views": [
+     {
+      "id": "viw8",
+      "name": "Grid view",
+      "type": "grid",
+      "visibleFieldIds": [
+       "fld00000000000031",
+       "fld00000000000032",
+       "fld00000000000033",
+       "fld00000000000034",
+       "fld00000000000035",
+       "fld00000000000036"
+      ]
+     },
+     {
+      "id": "viw9",
+      "name": "Board",
+      "type": "kanban"
+     }
+    ]
+   },
+   {
+    "id": "tbl00000000000003",
+    "name": "Harvests/empty",
+    "primaryFieldId": "fld00000000000061",
+    "fields": [
+     {
+      "id": "fld00000000000061",
+      "name": "Name",
+      "type": "singleLineText"
+     },
+     {
+      "id": "fld00000000000062",
+      "name": "Weight v1.2",
+      "type": "number",
+      "options": {
+       "precision": 0
+      }
+     }
+    ],
+    "views": []
+   },
+   {
+    "id": "tbl00000000000004",
+    "name": "Diary",
+    "primaryFieldId": "fld00000000000051",
+    "fields": [
+     {
+      "id": "fld00000000000051",
+      "name": "Entry",
+      "type": "number",
+      "options": {
+       "precision": 0
+      }
+     },
+     {
+      "id": "fld00000000000052",
+      "name": "Morning",
+      "type": "richText"
+     },
+     {
+      "id": "fld00000000000053",
+      "name": "Evening",
+      "type": "richText"
+     }
+    ],
+    "views": [
+     {
+      "id": "viw10",
+      "name": "Grid view",
+      "type": "grid"
+     }
+    ]
+   }
+  ]
+ },
+ "records": {
+  "tbl00000000000001": [
+   {
+    "id": "rec00000000000001",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 2,
+    "fields": {
+     "fld00000000000001": "Sage",
+     "fld00000000000002": "Herb",
+     "fld00000000000003": [
+      "full sun",
+      "edible"
+     ],
+     "fld00000000000004": 4.5,
+     "fld00000000000005": 0.85,
+     "fld00000000000006": 5400,
+     "fld00000000000007": 4,
+     "fld00000000000008": true,
+     "fld00000000000009": "2026-03-15",
+     "fld00000000000010": "2026-05-01T22:15:00.000Z",
+     "fld00000000000011": "# Care\nWater **rarely**, ask <airtable:mention id=\"usr00000000000001\">@Alex Example</airtable:mention>.\n\n[x] Sow\n[ ] Prune\n    [ ] Side shoots\n\n```\n[ ] not a task\n```\n",
+     "fld00000000000012": [
+      {
+       "id": "att00000000000001",
+       "url": "https://v5.airtableusercontent.com/files/1?signature=1",
+       "filename": "sage.png",
+       "size": 6,
+       "type": "image/png",
+       "width": 4,
+       "height": 4,
+       "thumbnails": {
+        "small": {
+         "url": "https://v5.airtableusercontent.com/files/1-small",
+         "width": 2,
+         "height": 2
+        }
+       }
+      },
+      {
+       "id": "att00000000000002",
+       "url": "https://v5.airtableusercontent.com/files/2?signature=1",
+       "filename": "care/sheet: 1.pdf",
+       "size": 6,
+       "type": "application/pdf",
+       "width": 4,
+       "height": 4,
+       "thumbnails": {
+        "small": {
+         "url": "https://v5.airtableusercontent.com/files/2-small",
+         "width": 2,
+         "height": 2
+        }
+       }
+      }
+     ],
+     "fld00000000000013": [
+      "rec00000000000011",
+      "rec00000000000012"
+     ],
+     "fld00000000000014": [
+      2.5,
+      4
+     ],
+     "fld00000000000015": {
+      "id": "usr00000000000001",
+      "email": "alex@example.com",
+      "name": "Alex Example"
+     },
+     "fld00000000000016": [
+      {
+       "id": "usr00000000000001",
+       "email": "alex@example.com",
+       "name": "Alex Example"
+      },
+      {
+       "id": "usr00000000000002",
+       "email": "sam@example.com"
+      }
+     ],
+     "fld00000000000017": {
+      "text": "4006381333931",
+      "type": "ean13"
+     },
+     "fld00000000000018": {
+      "label": "Buy",
+      "url": "https://example.com/shop?plant=sage"
+     },
+     "fld00000000000019": {
+      "state": "generated",
+      "isStale": false,
+      "value": "A grey-leaved herb."
+     },
+     "fld00000000000020": 1,
+     "fld00000000000021": "seeds@example.com",
+     "fld00000000000022": "+41 00 000 00 00",
+     "fld00000000000023": "https://example.com/sage",
+     "fld00000000000024": "2026-05-04T22:15:00.000Z",
+     "fld00000000000025": 6.5,
+     "fld00000000000026": 2,
+     "fld00000000000027": "2026-03-01T23:30:00.000Z",
+     "fld00000000000028": {
+      "id": "usr00000000000001",
+      "email": "alex@example.com",
+      "name": "Alex Example"
+     },
+     "fld00000000000029": "Salvia officinalis",
+     "fld00000000000030": {
+      "specialValue": "Infinity"
+     },
+     "fld00000000000040": [
+      {
+       "id": "att00000000000003",
+       "url": "https://v5.airtableusercontent.com/files/3?signature=1",
+       "filename": "north.jpg",
+       "size": 6,
+       "type": "image/jpeg",
+       "width": 4,
+       "height": 4,
+       "thumbnails": {
+        "small": {
+         "url": "https://v5.airtableusercontent.com/files/3-small",
+         "width": 2,
+         "height": 2
+        }
+       }
+      }
+     ],
+     "fld00000000000041": [
+      "rec00000000000012",
+      "rec00000000000011"
+     ],
+     "fld00000000000042": "2026-05-02T08:00:00.000Z",
+     "fld00000000000043": {
+      "id": "usr00000000000002",
+      "email": "sam@example.com"
+     },
+     "fld00000000000044": "Nursery list"
+    }
+   },
+   {
+    "id": "rec00000000000002",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000001": "Apple: “Boskoop”",
+     "fld00000000000002": "Tree",
+     "fld00000000000004": 39,
+     "fld00000000000013": [
+      "rec00000000000013",
+      "rec00000000000099"
+     ],
+     "fld00000000000018": {
+      "label": "Buy",
+      "url": null
+     },
+     "fld00000000000019": {
+      "state": "error",
+      "errorType": "tooLong",
+      "isStale": false,
+      "value": null
+     },
+     "fld00000000000020": 2,
+     "fld00000000000027": "2026-03-02T10:00:00.000Z",
+     "fld00000000000028": {
+      "id": "usr00000000000001",
+      "email": "alex@example.com",
+      "name": "Alex Example"
+     },
+     "fld00000000000030": {
+      "error": "#ERROR!"
+     }
+    }
+   },
+   {
+    "id": "rec00000000000003",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000020": 3,
+     "fld00000000000027": "2026-03-02T10:01:00.000Z",
+     "fld00000000000028": {
+      "id": "usr00000000000001",
+      "email": "alex@example.com",
+      "name": "Alex Example"
+     }
+    }
+   },
+   {
+    "id": "rec00000000000004",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000001": "Sage",
+     "fld00000000000002": "Herb",
+     "fld00000000000012": [
+      {
+       "id": "att00000000000004",
+       "url": "https://v5.airtableusercontent.com/files/4?signature=1",
+       "filename": "sage.png",
+       "size": 6,
+       "type": "image/png",
+       "width": 4,
+       "height": 4,
+       "thumbnails": {
+        "small": {
+         "url": "https://v5.airtableusercontent.com/files/4-small",
+         "width": 2,
+         "height": 2
+        }
+       }
+      },
+      {
+       "id": "att00000000000005",
+       "url": "https://v5.airtableusercontent.com/files/5?signature=1",
+       "filename": "leaf",
+       "size": 6,
+       "type": "image/png",
+       "width": 4,
+       "height": 4,
+       "thumbnails": {
+        "small": {
+         "url": "https://v5.airtableusercontent.com/files/5-small",
+         "width": 2,
+         "height": 2
+        }
+       }
+      }
+     ],
+     "fld00000000000020": 4,
+     "fld00000000000027": "2026-03-02T10:02:00.000Z",
+     "fld00000000000028": {
+      "id": "usr00000000000001",
+      "email": "alex@example.com",
+      "name": "Alex Example"
+     }
+    }
+   }
+  ],
+  "tbl00000000000002": [
+   {
+    "id": "rec00000000000011",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000031": "North bed",
+     "fld00000000000032": 2.5,
+     "fld00000000000033": [
+      "rec00000000000001"
+     ],
+     "fld00000000000034": [
+      "rec00000000000012"
+     ],
+     "fld00000000000035": [
+      {
+       "id": "att00000000000003",
+       "url": "https://v5.airtableusercontent.com/files/3?signature=1",
+       "filename": "north.jpg",
+       "size": 6,
+       "type": "image/jpeg",
+       "width": 4,
+       "height": 4,
+       "thumbnails": {
+        "small": {
+         "url": "https://v5.airtableusercontent.com/files/3-small",
+         "width": 2,
+         "height": 2
+        }
+       }
+      }
+     ],
+     "fld00000000000036": "Along the wall.\nDry in summer.\n\n# not a heading"
+    }
+   },
+   {
+    "id": "rec00000000000012",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000031": "North bed",
+     "fld00000000000032": 4,
+     "fld00000000000033": [
+      "rec00000000000001"
+     ],
+     "fld00000000000034": [
+      "rec00000000000011"
+     ]
+    }
+   },
+   {
+    "id": "rec00000000000013",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000031": "A/B: shade?",
+     "fld00000000000033": [
+      "rec00000000000002"
+     ],
+     "fld00000000000034": [
+      "rec00000000000013"
+     ]
+    }
+   }
+  ],
+  "tbl00000000000003": [],
+  "tbl00000000000004": [
+   {
+    "id": "rec00000000000021",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000051": 1,
+     "fld00000000000052": "First\nharvest",
+     "fld00000000000053": "Kept"
+    }
+   },
+   {
+    "id": "rec00000000000022",
+    "createdTime": "2026-03-01T22:30:00.000Z",
+    "commentCount": 0,
+    "fields": {
+     "fld00000000000051": 10,
+     "fld00000000000052": "_Second_",
+     "fld00000000000053": "*Also* kept"
+    }
+   }
+  ]
+ },
+ "files": {
+  "https://v5.airtableusercontent.com/files/1?signature=1": "file 1",
+  "https://v5.airtableusercontent.com/files/2?signature=1": "file 2",
+  "https://v5.airtableusercontent.com/files/3?signature=1": "file 3",
+  "https://v5.airtableusercontent.com/files/4?signature=1": "file 4",
+  "https://v5.airtableusercontent.com/files/5?signature=1": "file 5"
+ }
+}

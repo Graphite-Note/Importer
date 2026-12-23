@@ -4,11 +4,12 @@ File: Design.md
 Layer: Documentation
 Description: How the Importer is built: its layers, what the host provides, how it reaches Graphite (linked first,
              a downloadable WebAssembly plugin later), how Notion is read and what it does better than Obsidian's
-             Importer, how the other apps' exports are read, what each keeps and loses, and what is uncertain.
+             Importer, how the other apps' exports and Airtable's API are read, what each keeps and loses, and what is
+             uncertain.
 
 Authors: Bahey Shalash
-Version: 0.14
-Date: 22/12/2026
+Version: 0.15
+Date: 23/12/2026
 -->
 
 # Design
@@ -29,7 +30,7 @@ Decided 2026-11-26: the importers are written in Swift in this repository instea
 | --- | --- |
 | `ImporterCore` | Vault file names (`VaultFileName`), the names taken in a folder (`VaultFolderNames`), vault paths (`VaultPath`), the destination (`ImportDestination`). The source read by range (`RandomAccessSource`), zip archives with zip64 (`ZipArchive`), a DEFLATE decoder (`Inflater`) and CRC-32, the files of an export across its parts and nested zips (`ExportFileTree`), temporary storage for compressed nested zips (`TemporaryStorage`). An HTML reader (`HTMLDocument`), CSV tables (`CSVTable`). The model of a note (`MarkdownBlock`, `MarkdownInline`) and its writer (`MarkdownWriter`), front matter and property types (`FrontMatter`, `PropertyType`), bases (`BaseFile`), the import report (`ImportReport`). The text functions the importers took from Foundation, written for the standard library (`TextFunctions`: trimming, replacing, splitting and finding text scalar by scalar, percent escapes, web addresses), each tested against Foundation's. |
 | `NotionImport` | Notion's export names (`NotionExportEntryName`), the HTML export (`NotionHTMLImporter`, `NotionVaultPlan`, `NotionPageReader`, `NotionPropertyReader`, `NotionDateParser`). Notion's API (`NotionAPIClient`, `NotionAPIImporter`, `NotionAPIPageReader`, `NotionAPIPropertyReader`, `NotionAPIBaseWriter`), its formulas and rollups in Bases' formula language (`NotionFormulaConverter`, `NotionRollupConverter`). |
-| `NoteAppImport` | The other note apps' exports. One importer a format (`EvernoteImporter`, `TextBundleImporter`, `KeepImporter`, `RoamImporter`, `LogseqImporter`, `PlainFilesImporter`, `TomboyImporter`, `AppleJournalImporter`), what they share (`ImportSession`: names, links, writes and report; `HTMLContentReader`; `MarkdownRewriter`; `OutlineWriter`), and `AppImporter`, which recognises whose an export is and hands it to its importer, Notion's among them. |
+| `NoteAppImport` | The other note apps' exports. One importer a format (`EvernoteImporter`, `TextBundleImporter`, `KeepImporter`, `RoamImporter`, `LogseqImporter`, `PlainFilesImporter`, `TomboyImporter`, `AppleJournalImporter`), what they share (`ImportSession`: names, links, writes and report; `HTMLContentReader`; `MarkdownRewriter`; `OutlineWriter`), and `AppImporter`, which recognises whose an export is and hands it to its importer, Notion's among them. Airtable's Web API (`AirtableAPIClient`, `AirtableSchema`, `AirtableCellReader`, `AirtableBaseWriter`, `AirtableAPIImporter`). |
 | `ImporterFileSystem` | Files on disk, with Foundation: a file read by range (`FileRandomAccessSource`), a vault folder (`FolderImportDestination`), temporary files in a folder (`FolderTemporaryStorage`), an unpacked export (`ExportFileTree.reading(folder:)`). For the hosts that link the package, the command and the tests. |
 | `ImporterCommand` | The `importer` command, for manual runs: imports into a folder on disk. |
 | `Plugin/` (a package of its own) | `ImporterWasm`, the WebAssembly module's exports and host calls, and the JavaScript plugin around it. |
@@ -126,6 +127,36 @@ Every importer first claims a place for each note and file, then converts and wr
 | Apple Journal | Text, day, title, pictures, films, recordings | The files with details of suggestions |
 | Samsung Notes (`.sdocx`) | Nothing: refused with what to export instead, as the format is not published | |
 
+### Airtable
+
+Airtable exports a table as CSV without its links, files and views, so a base is read through its Web API, as Notion's workspace is through Notion's. It lives in `NoteAppImport` because it shares that module's names, links, properties and report. The headers, the answers and the clock are Notion's own types under other names, so a host writes them once. The transport is a protocol of its own (`AirtableTransport`): a request says that it goes to Airtable (`isAirtableAPI`), and so a host cannot give Airtable's requests Notion's token.
+
+- Requests: `GET` alone, at most five a second, evenly apart, as a second with one too many costs a wait of thirty. A 429 waits as long as `Retry-After` says, else thirty seconds. A 5xx or a lost network waits longer each time, up to 15 minutes in all. A file whose server keeps refusing it is given up after two minutes and reported. A 429 for the month's calls (1,000 a month in a free workspace) ends the import, as no wait helps.
+- Order: the bases (`meta/bases`), their tables, fields and views (`meta/bases/{base}/tables`), then the titles of every record (a page of 100 at a time, the primary field alone), for which the notes' places are taken. Only then are the records read whole and written, page by page. Reading them twice costs one more request for each 100 records. It keeps the memory to one page and the titles, lets every link be written knowing its target, and gives the files' addresses, which Airtable lets expire after two hours, when they are needed. An address that is refused is asked for again with its record. When Airtable drops its place in a list, the list is read from its start again and the records already written are passed over.
+- Places: `Airtable/<base>/<table>.base` over the notes in `Airtable/<base>/<table>/`, files in `Attachments` inside that folder, so that the base, which shows its folder's own files, does not list them. Each note has its record's identifier as `airtable-id`. A title no file can be named, or that two records share, stays whole as `title` and an alias, and the base shows it, as in Notion's import.
+
+| Field | Property |
+| --- | --- |
+| Primary field | The note's name. A number, a date or a check box is a property too, to sort and count by |
+| Single line text, email, phone, URL, single select, sync source | Text |
+| Long text with formatting | The note's text when it is the table's only one, its check boxes as tasks, else text with its Markdown as written |
+| Long text without | The note's text when it is the table's only long text, else text |
+| Number, currency, percent, rating, autonumber, count, duration | Number. The currency's symbol is left out, 50% is 0.5, a duration is its seconds: each reported |
+| Checkbox | Check box, `false` where Airtable gives nothing |
+| Date; date and time, created time, last modified time | Date; date and time, in the person's time zone when the host gives it. A time zone set for the field is reported |
+| Multiple select | List, or the note's tags when the field is called Tags |
+| User, created by, last modified by; several users | The person's name, else e-mail address, as text; list |
+| Link to another record | List of wiki links to the records' notes |
+| Attachment | List of links to the files, downloaded in ranges of 8 MB |
+| Formula, rollup | Their result, in the type Airtable gives it, reported as a value that no longer follows the others. An error or an infinite number is left out and reported |
+| Lookup | List of the values, records and files among them as links |
+| Barcode; button; AI text | The code's text; the address it opens; the text last generated |
+| A type not known | Its value as its form says, reported |
+
+A field called `title`, `aliases`, `tags`, `cssclasses` or the like, which mean something else in a vault, is written as `Title (field)` and shown by its own name. A grid is a table view of the fields it shows, a gallery cards, a kanban a Kanban view, and a calendar, a timeline and a Gantt view a table, reported. Of a view the API gives the name, the type and a grid's fields. Its filters, sorts, groups, colors and widths are not given, so every view shows every record. A gallery's pictures and a kanban's columns are not given either: the first field with attachments and the first single select stand in, reported by name.
+
+Left out and reported: forms, comments (counted), the descriptions of tables and fields. Interfaces, automations, extensions and the history of changes are not in the API. Importing again writes a second copy beside the first.
+
 ### What is uncertain
 
 Only some of these formats are documented by their makers. Each reader takes what it knows and leaves an unknown part out with a report, and these details rest on what exports show, not on a published description:
@@ -136,6 +167,7 @@ Only some of these formats are documented by their makers. Each reader takes wha
 - Roam: the whole file; the key of a numbered view (`view-type`) above all.
 - Logseq: how a page's properties and an order list are written, which its documentation shows by example.
 - Tomboy: the elements inside a note's text.
+- Airtable: nothing has been read from a real base. The documentation does not give the forms of a formula's failed result (`{"error": …}`, `{"specialValue": …}`), of a mention (`<airtable:mention id="…">`) and a check box (`[x]` without a list marker) in a rich text, of a lookup of links or files, or of the answer when the month's calls are used up. They are read as clients and forum posts show them. How an array is written in a query (`fields[]=`, `recordMetadata[]=`, but `include=`) follows pyAirtable, a widely used client. Whether a grid's `visibleFieldIds` are in the order of its columns is assumed.
 - Apple Journal: the classes of the pages (`pageHeader`, `title`), and the names of the files. A header is read as a date in English alone; in another language it stays in the text, and the date comes from the file's name.
 
 ### Damaged and hostile exports
@@ -148,7 +180,7 @@ Swift Testing, on macOS and Linux, and a WebAssembly build of `ImporterCore` and
 
 ## Known limits
 
-- The other apps' formats: reference links (`[text][name]`) and HTML inside a Markdown folder's notes are not rewritten when a name changes. A CSV table in a folder of Markdown notes or web pages is copied, not made a base. A page of Roam or a web page is held in memory whole, up to 128 MB and 64 MB. A heading block of Roam or Logseq becomes a heading, its blocks a list below it, and the blocks after it follow in the same list. Importing again writes new notes beside the earlier ones: only Notion's API import updates.
+- The other apps' formats: reference links (`[text][name]`) and HTML inside a Markdown folder's notes are not rewritten when a name changes. A CSV table in a folder of Markdown notes or web pages is copied, not made a base. A page of Roam or a web page is held in memory whole, up to 128 MB and 64 MB. A heading block of Roam or Logseq becomes a heading, its blocks a list below it, and the blocks after it follow in the same list. Importing again writes new notes beside the earlier ones: only Notion's API import updates. Airtable's list of a view's records (`view=`) could give each view the records it shows, at a request for each 100 of them, and is not used.
 
 - Embedded Swift has no weak references: there `HTMLNode.parent` is `unowned(unsafe)`, so a node must not outlive its document, which the importers never let happen. Embedded Swift also describes only the errors it is told of: a host's own error reaches the report as `ReportedError` with its words.
 - Without `appendBinary` the plugin API writes a file whole, so the plugin holds an attachment in the web view's memory until its last piece, about twice its size at the write. With it, an attachment costs the web view about 16 MB at a time.

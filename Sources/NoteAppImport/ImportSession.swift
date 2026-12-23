@@ -7,8 +7,8 @@
  *              shortest name that is one file's alone.
  *
  * Authors: Bahey Shalash
- * Version: 0.1
- * Date: 22/12/2026
+ * Version: 0.2
+ * Date: 23/12/2026
  */
 
 import ImporterCore
@@ -172,9 +172,9 @@ struct ImportSession {
     }
 
     private mutating func claimFile(stem: String, pathExtension: String?, in folder: VaultPath) async throws -> VaultPath {
-        var names = try await names(in: folder)
-        let claimed = names.claim(stem: stem, pathExtension: pathExtension)
-        folderNames[folder] = names
+        if folderNames[folder] == nil { folderNames[folder] = try await names(in: folder) }
+        // Claimed in place: a copy of the names a note would make a folder of many thousands slow.
+        let claimed = folderNames[folder, default: VaultFolderNames()].claim(stem: stem, pathExtension: pathExtension)
         let path = folder.appending(claimed) ?? folder
         linkNameCounts[ImportSession.linkName(of: path).lowercased(), default: 0] += 1
         return path
@@ -305,10 +305,15 @@ struct ImportSession {
         return tags
     }
 
+    /// `title` on one line where the note at `path` is not named by it, `nil` where it is.
+    static func titleKept(_ title: String, besideNoteAt path: VaultPath) -> String? {
+        let whole = title.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        return whole.isEmpty || whole == linkName(of: path) ? nil : whole
+    }
+
     /// The properties that keep a title its note's name could not hold: `title`, and an alias links can name.
     static func keepTitle(_ title: String, of path: VaultPath, in frontMatter: inout FrontMatter) {
-        let whole = title.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
-        guard !whole.isEmpty, whole != linkName(of: path) else { return }
+        guard let whole = titleKept(title, besideNoteAt: path) else { return }
         frontMatter.set("title", to: .text(whole))
         if case .list(let aliases)? = frontMatter["aliases"] {
             if !aliases.contains(whole) { frontMatter.set("aliases", to: .list([whole] + aliases)) }

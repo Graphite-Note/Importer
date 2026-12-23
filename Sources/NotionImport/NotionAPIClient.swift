@@ -7,8 +7,8 @@
  *              read page by page.
  *
  * Authors: Bahey Shalash
- * Version: 0.1
- * Date: 27/11/2026
+ * Version: 0.2
+ * Date: 23/12/2026
  */
 
 import ImporterCore
@@ -215,9 +215,14 @@ public actor NotionAPIClient {
             guard (200..<300).contains(response.status) else {
                 throw NotionAPIError.refused(status: response.status, message: "the file at \(url) was not given")
             }
+            // 200: the whole file, also when a server that gave ranges stops doing so. Its beginning was received already.
+            guard response.status == 206 else {
+                try await receive(Array(response.body.dropFirst(start)))
+                return
+            }
             try await receive(response.body)
-            // 200: the whole file. 206: a range of it, `Content-Range: bytes 0-8388607/20000000` saying the total.
-            guard response.status == 206, let total = response.header("Content-Range")?.pieces(separatedBy: "/").last.flatMap({ Int($0.trimmingSpaces()) })
+            // `Content-Range: bytes 0-8388607/20000000` says the total.
+            guard let total = response.header("Content-Range")?.pieces(separatedBy: "/").last.flatMap({ Int($0.trimmingSpaces()) })
             else { return }
             start += response.body.count
             if start >= total || response.body.isEmpty { return }
@@ -241,7 +246,7 @@ public actor NotionAPIClient {
     }
 
     /// `text` with every byte but letters, digits and `-._~` escaped, as a query value needs.
-    static func percentEncoded(_ text: String) -> String {
+    package static func percentEncoded(_ text: String) -> String {
         let hexadecimal: [Character] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F"]
         var result = ""
         for byte in text.utf8 {
@@ -295,8 +300,8 @@ public actor NotionAPIClient {
                 continue
             }
             if response.status == 429 {
-                // Notion says how long to wait, in seconds.
-                let retryAfter = response.header("Retry-After").flatMap { Int64($0.trimmingSpaces()) }.map { $0 * 1_000 }
+                // Notion says how long to wait, in seconds. No answer is waited for longer than a day, however large the number.
+                let retryAfter = response.header("Retry-After").flatMap { Int64($0.trimmingSpaces()) }.map { min(max($0, 0), 86_400) * 1_000 }
                 if let retryAfter, retryAfter > wait { wait = retryAfter }
                 try await waitBeforeTryingAgain(&wait, since: started, reason: "Notion asked to slow down (429)")
                 continue

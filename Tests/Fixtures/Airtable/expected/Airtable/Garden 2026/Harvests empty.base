@@ -1,0 +1,10 @@
+filters: file.folder == "Airtable/Garden 2026/Harvests empty"
+properties:
+  file.name:
+    displayName: Name
+views:
+  - type: table
+    name: Harvests/empty
+    order:
+      - file.name
+      - note.Weight v1.2
