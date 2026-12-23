@@ -6,8 +6,8 @@
  *              what was simplified on the way, what was left out and why, and what failed.
  *
  * Authors: Bahey Shalash
- * Version: 0.2
- * Date: 27/11/2026
+ * Version: 0.3
+ * Date: 22/12/2026
  */
 
 /// The record of one import, written as a note when the import ends.
@@ -149,6 +149,9 @@ extension ImportReport {
         if let error = error as? InflaterError { return error.description }
         if let error = error as? RandomAccessSourceError { return error.description }
         if let error = error as? ImportDestinationError { return error.description }
+        if let error = error as? XMLEventReaderError { return error.description }
+        if let error = error as? JSONElementReaderError { return error.description }
+        if let error = error as? JSONValue.ParseError { return error.description }
         #if hasFeature(Embedded)
         return "an error the WebAssembly build cannot describe"
         #else
@@ -189,6 +192,15 @@ extension RandomAccessSourceError: CustomStringConvertible {
         switch self {
         case .rangeOutsideSource(let offset, let count, let size):
             return "\(count) bytes from byte \(offset) were asked for, past the end of the \(size)-byte file"
+        }
+    }
+}
+
+extension JSONValue.ParseError: CustomStringConvertible {
+    public var description: String {
+        switch self {
+        case .unexpected(let offset): return "its JSON is damaged at byte \(offset)"
+        case .tooDeep: return "its JSON nests deeper than an importer reads"
         }
     }
 }

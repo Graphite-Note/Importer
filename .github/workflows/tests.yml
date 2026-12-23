@@ -7,8 +7,8 @@
 #              standard library, must import the test exports as the package linked natively does.
 #
 # Authors: Bahey Shalash
-# Version: 0.3
-# Date: 27/11/2026
+# Version: 0.4
+# Date: 22/12/2026
 
 name: Tests
 
@@ -60,8 +60,8 @@ jobs:
           node-version: 22
       - name: The importers use the standard library alone
         run: |
-          if grep -rnE "^(@_exported )?import (Foundation|FoundationEssentials)" Sources/ImporterCore Sources/NotionImport; then
-            echo "ImporterCore and NotionImport must not import Foundation: the plugin's module is built without it."
+          if grep -rnE "^(@_exported )?import (Foundation|FoundationEssentials)" Sources/ImporterCore Sources/NotionImport Sources/NoteAppImport; then
+            echo "ImporterCore, NotionImport and NoteAppImport must not import Foundation: the plugin's module is built without it."
             exit 1
           fi
       - name: Install the Swift SDK for WebAssembly
@@ -72,6 +72,7 @@ jobs:
         run: |
           swift build --swift-sdk swift-6.4.2-RELEASE_wasm --target ImporterCore
           swift build --swift-sdk swift-6.4.2-RELEASE_wasm --target NotionImport
+          swift build --swift-sdk swift-6.4.2-RELEASE_wasm --target NoteAppImport
       - name: Build the plugin's module with Embedded Swift and with the standard library
         run: |
           Plugin/build-module.sh embedded "$RUNNER_TEMP/importer-embedded.wasm"

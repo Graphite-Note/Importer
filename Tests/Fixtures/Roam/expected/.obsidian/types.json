@@ -1,0 +1,10 @@
+{
+  "types" : {
+    "Count" : "number",
+    "created" : "datetime",
+    "Started" : "text",
+    "tags" : "tags",
+    "title" : "text",
+    "updated" : "datetime"
+  }
+}

@@ -2,12 +2,12 @@
  * File: FolderExportFileTree.swift
  * --------------------------------
  * Layer: File system
- * Description: The files of an export already unpacked into a folder on disk, each read piece by piece when its turn
- *              comes.
+ * Description: The files of an export picked on disk (files, zips, or a folder already unpacked), each read piece by
+ *              piece when its turn comes.
  *
  * Authors: Bahey Shalash
- * Version: 0.1
- * Date: 27/11/2026
+ * Version: 0.2
+ * Date: 23/12/2026
  */
 
 import Foundation
@@ -43,6 +43,28 @@ extension ExportFileTree {
         }
         files.sort { $0.path < $1.path }
         return ExportFileTree(files: files, skippedEntries: skipped)
+    }
+
+    /// The files of what a person picked in a file chooser: files and zips as `reading(pickedFiles:)` reads them, and
+    /// folders. A folder picked alone is the export itself. Several picked together, and a `.textbundle`, which is a
+    /// folder shown as one file, keep their names, as a note's name is its bundle's.
+    public static func reading(picked urls: [URL], temporaryStorage: any TemporaryStorage) async throws -> ExportFileTree {
+        var fileURLs: [URL] = []
+        var files: [ExportFile] = []
+        var skipped: [SkippedExportEntry] = []
+        for url in urls {
+            guard try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else {
+                fileURLs.append(url)
+                continue
+            }
+            let folder = try reading(folder: url)
+            if urls.count == 1, url.pathExtension.lowercased() != "textbundle" { return folder }
+            files += folder.files.map { file in file.relocated(to: [url.lastPathComponent] + file.pathComponents) }
+            skipped += folder.skippedEntries
+        }
+        let picked = try await reading(pickedFiles: try fileURLs.map { url in try FileRandomAccessSource(url: url) },
+                                       named: fileURLs.map(\.lastPathComponent), temporaryStorage: temporaryStorage)
+        return ExportFileTree(files: files + picked.files, skippedEntries: skipped + picked.skippedEntries)
     }
 }
 

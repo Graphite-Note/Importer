@@ -1,0 +1,6 @@
+{
+  "types" : {
+    "budget" : "number",
+    "tags" : "tags"
+  }
+}

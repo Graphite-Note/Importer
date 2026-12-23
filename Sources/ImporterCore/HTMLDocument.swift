@@ -6,8 +6,8 @@
  *              in Swift with no HTML library, so that it runs the same on Apple platforms, Linux and WebAssembly.
  *
  * Authors: Bahey Shalash
- * Version: 0.2
- * Date: 27/11/2026
+ * Version: 0.3
+ * Date: 22/12/2026
  */
 
 /// A node of an HTML tree: an element with its attributes and children, or text.
@@ -139,9 +139,16 @@ public struct HTMLDocument {
     /// The root, an element named `#document` holding the document's top elements.
     public let root: HTMLNode
 
-    /// The document of `html`.
-    public init(_ html: String) {
-        var builder = HTMLTreeBuilder(html)
+    /// How deep elements nest when a caller names no other depth: deeper than any page made by a person, and shallow
+    /// enough for the readers that walk the tree.
+    public static let defaultMaximumDepth = 256
+
+    /// The document of `html`. An element nested deeper than `maximumDepth` is placed beside the one it was written in
+    /// instead of inside it, so that no text is lost and no reader of the tree runs out of room. With
+    /// `closesImpliedElements` a start tag ends the elements the HTML standard ends there (`<li>` the item before it,
+    /// `<td>` the cell, a block the open paragraph), as pages written by hand leave their end tags out.
+    public init(_ html: String, maximumDepth: Int = HTMLDocument.defaultMaximumDepth, closesImpliedElements: Bool = false) {
+        var builder = HTMLTreeBuilder(html, maximumDepth: max(2, maximumDepth), closesImpliedElements: closesImpliedElements)
         root = builder.build()
     }
 
@@ -154,19 +161,59 @@ public struct HTMLDocument {
 private struct HTMLTreeBuilder {
     private let scalars: [Unicode.Scalar]
     private var position = 0
+    private let maximumDepth: Int
+    private let closesImpliedElements: Bool
 
     private static let voidElements: Set<String> = [
         "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
     ]
     private static let rawTextElements: Set<String> = ["script", "style", "textarea", "title"]
 
-    init(_ html: String) {
+    /// The elements a start tag ends, and those it looks no further than: `li` ends the item before it in its own list.
+    private static let impliedEnds: [String: (ended: Set<String>, within: Set<String>)] = [
+        "li": (["li"], ["ul", "ol", "menu"]), "dt": (["dt", "dd"], ["dl"]), "dd": (["dt", "dd"], ["dl"]),
+        "tr": (["tr", "td", "th"], ["table"]), "td": (["td", "th"], ["tr", "table"]), "th": (["td", "th"], ["tr", "table"]),
+        "thead": (["thead", "tbody", "tfoot"], ["table"]), "tbody": (["thead", "tbody", "tfoot"], ["table"]),
+        "tfoot": (["thead", "tbody", "tfoot"], ["table"]), "option": (["option"], ["select"]),
+    ]
+    /// The elements that end an open paragraph.
+    private static let paragraphEnders: Set<String> = [
+        "address", "article", "aside", "blockquote", "details", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2",
+        "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul",
+    ]
+    /// The elements inside which a paragraph is another one than the paragraph around them.
+    private static let paragraphHolders: Set<String> = [
+        "article", "aside", "blockquote", "dd", "details", "div", "figure", "footer", "header", "li", "main", "section", "td", "th",
+    ]
+
+    init(_ html: String, maximumDepth: Int, closesImpliedElements: Bool) {
         scalars = Array(html.unicodeScalars)
+        self.maximumDepth = maximumDepth
+        self.closesImpliedElements = closesImpliedElements
+    }
+
+    /// Ends the elements that the start of a `name` element ends without an end tag of their own.
+    private func closeImpliedElements(before name: String, in openElements: inout [HTMLNode]) {
+        func close(_ ended: Set<String>, within limits: Set<String>) {
+            var found: Int?
+            var index = openElements.count - 1
+            while index > 0, let tag = openElements[index].tagName, !limits.contains(tag) {
+                if ended.contains(tag) { found = index }
+                index -= 1
+            }
+            if let found { openElements.removeSubrange(found...) }
+        }
+        if let implied = HTMLTreeBuilder.impliedEnds[name] { close(implied.ended, within: implied.within) }
+        if HTMLTreeBuilder.paragraphEnders.contains(name) { close(["p"], within: HTMLTreeBuilder.paragraphHolders) }
     }
 
     mutating func build() -> HTMLNode {
         let root = HTMLNode(kind: .element("#document"))
         var openElements: [HTMLNode] = [root]
+        // The names of the elements open beyond the depth limit, whose content is placed in the deepest element kept.
+        var namesBeyondLimit: [String] = []
+        // How many of them have each name, so that an end tag that ends none is told at once.
+        var countsBeyondLimit: [String: Int] = [:]
         var text = String.UnicodeScalarView()
 
         func flushText() {
@@ -195,7 +242,14 @@ private struct HTMLTreeBuilder {
                 position += 2
                 let name = readName().lowercased()
                 skip(past: ">")
-                if let index = openElements.lastIndex(where: { $0.tagName == name }), index > 0 {
+                if countsBeyondLimit[name, default: 0] > 0 {
+                    while let ended = namesBeyondLimit.popLast() {
+                        countsBeyondLimit[ended, default: 1] -= 1
+                        if ended == name { break }
+                    }
+                } else if let index = openElements.lastIndex(where: { $0.tagName == name }), index > 0 {
+                    namesBeyondLimit.removeAll()
+                    countsBeyondLimit.removeAll()
                     openElements.removeSubrange(index...)
                 }
             } else if next.properties.isAlphabetic {
@@ -204,6 +258,7 @@ private struct HTMLTreeBuilder {
                 let name = readName().lowercased()
                 let (attributes, isSelfClosed) = readAttributes()
                 let element = HTMLNode(kind: .element(name), attributes: attributes)
+                if closesImpliedElements, namesBeyondLimit.isEmpty { closeImpliedElements(before: name, in: &openElements) }
                 openElements[openElements.count - 1].append(element)
                 if HTMLTreeBuilder.voidElements.contains(name) || isSelfClosed {
                     continue
@@ -215,7 +270,12 @@ private struct HTMLTreeBuilder {
                     }
                     continue
                 }
-                openElements.append(element)
+                if openElements.count < maximumDepth {
+                    openElements.append(element)
+                } else {
+                    namesBeyondLimit.append(name)
+                    countsBeyondLimit[name, default: 0] += 1
+                }
             } else {
                 text.append(scalar)
                 position += 1

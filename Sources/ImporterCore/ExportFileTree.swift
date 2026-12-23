@@ -7,8 +7,8 @@
  *              file is read piece by piece when its turn comes.
  *
  * Authors: Bahey Shalash
- * Version: 0.3
- * Date: 28/11/2026
+ * Version: 0.4
+ * Date: 22/12/2026
  */
 
 /// A reader of one export file's bytes, piece by piece.
@@ -114,6 +114,66 @@ public struct ExportFileTree: Sendable {
         return ExportFileTree(files: files, skippedEntries: skipped)
     }
 
+    /// The files a person picked, whatever they are: a zip archive (whatever its name: `.bear2bk` and `.textpack` are
+    /// zips) gives the files inside it, any other file is a file of the export itself, such as a notebook's `.enex`.
+    public static func reading(pickedFiles sources: [any RandomAccessSource], named sourceNames: [String],
+                               temporaryStorage: any TemporaryStorage) async throws -> ExportFileTree {
+        var files: [ExportFile] = []
+        var skipped: [SkippedExportEntry] = []
+        for (index, source) in sources.enumerated() {
+            let name = index < sourceNames.count ? sourceNames[index] : "export \(index + 1)"
+            let start = try await source.read(at: 0, count: 4)
+            if start.starts(with: [0x50, 0x4B, 0x03, 0x04]) || start.starts(with: [0x50, 0x4B, 0x05, 0x06]) {
+                let archive = try await ZipArchive.open(source)
+                try await collect(archive, named: name, under: packageFolder(of: archive, named: name), depth: 0, depthLimit: 2,
+                                  temporaryStorage: temporaryStorage, files: &files, skipped: &skipped)
+            } else {
+                files.append(ExportFile(pathComponents: [name], size: source.size, origin: name) { SourceReader(source: source) })
+            }
+        }
+        return ExportFileTree(files: files, skippedEntries: skipped)
+    }
+
+    /// The same export with the notes packed in zips of their own (`.textpack`, `.bear2bk`) opened: each is replaced by
+    /// its files, in a folder named after it. One that cannot be read is skipped with the reason.
+    public func openingPackedNotes(temporaryStorage: any TemporaryStorage) async -> ExportFileTree {
+        guard files.contains(where: { ExportFileTree.isPackedNotes($0.name) }) else { return self }
+        var opened: [ExportFile] = []
+        var skipped = skippedEntries
+        for file in files {
+            guard ExportFileTree.isPackedNotes(file.name) else {
+                opened.append(file)
+                continue
+            }
+            do {
+                var reader = try await file.openReader()
+                let temporary = try await temporaryStorage.makeFile()
+                while let piece = try await reader.read() { try await temporary.append(piece) }
+                let archive = try await ZipArchive.open(try await temporary.finish())
+                let folder = file.pathComponents.dropLast() + ExportFileTree.packageFolder(of: archive, named: file.name)
+                try await ExportFileTree.collect(archive, named: file.origin, under: Array(folder), depth: 2, depthLimit: 2,
+                                                 temporaryStorage: temporaryStorage, files: &opened, skipped: &skipped)
+            } catch {
+                skipped.append(SkippedExportEntry(origin: file.origin, reason: ImportReport.text(describing: error)))
+            }
+        }
+        return ExportFileTree(files: opened, skippedEntries: skipped)
+    }
+
+    private static func isPackedNotes(_ name: String) -> Bool {
+        let lowered = name.lowercased()
+        return lowered.hasSuffix(".textpack") || lowered.hasSuffix(".bear2bk") || lowered.hasSuffix(".bearbk")
+    }
+
+    /// The folder the files of `archive` go in: a TextPack that holds its note's files at its top, not in a
+    /// `.textbundle` folder, gets one named after it, as several are picked together. None for other archives.
+    private static func packageFolder(of archive: ZipArchive, named name: String) -> [String] {
+        guard isPackedNotes(name), archive.entries.contains(where: { $0.path.lowercased() == "info.json" || $0.path.lowercased().hasPrefix("text.") })
+        else { return [] }
+        let stem = name.split(separator: "/").last.map(String.init) ?? name
+        return [String(stem[..<(stem.lastIndex(of: ".") ?? stem.endIndex)]) + ".textbundle"]
+    }
+
     private static func collect(_ archive: ZipArchive, named archiveName: String, under folder: [String], depth: Int,
                                 depthLimit: Int, temporaryStorage: any TemporaryStorage, files: inout [ExportFile],
                                 skipped: inout [SkippedExportEntry]) async throws {
@@ -176,3 +236,21 @@ public struct ExportFileTree: Sendable {
     }
 }
 
+/// A picked file read piece by piece from its source.
+struct SourceReader: ExportFileReading {
+    let source: any RandomAccessSource
+    private var offset: UInt64 = 0
+
+    init(source: any RandomAccessSource) {
+        self.source = source
+    }
+
+    mutating func read() async throws -> [UInt8]? {
+        let left = source.size - offset
+        guard left > 0 else { return nil }
+        let piece = try await source.read(at: offset, count: Int(min(UInt64(ZipEntryReader.pieceSize), left)))
+        guard !piece.isEmpty else { return nil }
+        offset += UInt64(piece.count)
+        return piece
+    }
+}

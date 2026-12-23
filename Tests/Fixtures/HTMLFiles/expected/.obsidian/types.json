@@ -1,0 +1,8 @@
+{
+  "types" : {
+    "author" : "text",
+    "source" : "text",
+    "tags" : "tags",
+    "title" : "text"
+  }
+}

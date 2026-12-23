@@ -1,0 +1,11 @@
+{
+  "types" : {
+    "author" : "text",
+    "created" : "datetime",
+    "location" : "text",
+    "source" : "text",
+    "tags" : "tags",
+    "title" : "text",
+    "updated" : "datetime"
+  }
+}

@@ -1,0 +1,132 @@
+[
+ {
+  "title": "Reading list",
+  "uid": "pgReading",
+  "create-time": 1709625600000,
+  "edit-time": 1709629200000,
+  "children": [
+   {
+    "string": "Tags:: #books #[[long reads]]",
+    "uid": "attrTags1"
+   },
+   {
+    "string": "Started:: [[March 5th, 2024]]",
+    "uid": "attrStart"
+   },
+   {
+    "string": "Count:: 3",
+    "uid": "attrCount"
+   },
+   {
+    "string": "Books",
+    "uid": "blkBooks1",
+    "heading": 1,
+    "children": [
+     {
+      "string": "{{[[TODO]]}} Read **one** __slowly__ and ^^mark^^ it",
+      "uid": "blk_one_1",
+      "edit-time": 1709636400000
+     },
+     {
+      "string": "{{[[DONE]]}} Finish [[Physics/Waves]] and #physics",
+      "uid": "blkTwo002",
+      "children": [
+       {
+        "string": "A nested thought with $$e=mc^2$$ inside",
+        "uid": "blkThr003"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "string": "Code",
+    "uid": "blkCode04",
+    "children": [
+     {
+      "string": "```python\nprint(\"[[not a link]]\")```",
+      "uid": "blkCode05"
+     }
+    ]
+   },
+   {
+    "string": "{{[[table]]}}",
+    "uid": "blkTab006",
+    "children": [
+     {
+      "string": "Name",
+      "uid": "t1aaaaaaa",
+      "children": [
+       {
+        "string": "Pages",
+        "uid": "t2aaaaaaa"
+       }
+      ]
+     },
+     {
+      "string": "Waves",
+      "uid": "t3aaaaaaa",
+      "children": [
+       {
+        "string": "120",
+        "uid": "t4aaaaaaa"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "string": "{{[[query]]: {and: [[books]]}}}",
+    "uid": "blkQry007"
+   }
+  ]
+ },
+ {
+  "title": "Physics/Waves",
+  "uid": "pgPhysics",
+  "children": [
+   {
+    "string": "As said: ((blk_one_1)) and [this](((blkThr003)))",
+    "uid": "blkPhy001"
+   },
+   {
+    "string": "((blkTwo002))",
+    "uid": "blkPhy002"
+   },
+   {
+    "string": "((missing01))",
+    "uid": "blkPhy003"
+   },
+   {
+    "string": "{{[[embed]]: ((blkThr003))}}",
+    "uid": "blkPhy004"
+   },
+   {
+    "string": "{{[[video]]: https://www.youtube.com/watch?v=abc}}",
+    "uid": "blkPhy005"
+   },
+   {
+    "string": "![](https://firebasestorage.googleapis.com/v0/b/x.png)",
+    "uid": "blkPhy006"
+   }
+  ]
+ },
+ {
+  "title": "March 5th, 2024",
+  "uid": "03-05-2024",
+  "children": [
+   {
+    "string": "Began [[Reading list]] and [[Never written]]",
+    "uid": "blkDay001"
+   },
+   {
+    "string": "two\nlines",
+    "uid": "blkDay002"
+   }
+  ]
+ },
+ {
+  "title": "books",
+  "uid": "pgBooks01"
+ }
+]

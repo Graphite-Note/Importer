@@ -1,0 +1,15 @@
+{
+  "types" : {
+    "Author" : "text",
+    "Datum" : "date",
+    "Finished" : "date",
+    "ISBN" : "text",
+    "Notes" : "text",
+    "Notiz" : "text",
+    "Pages" : "number",
+    "Read" : "checkbox",
+    "tags" : "tags",
+    "title" : "text",
+    "Wert" : "number"
+  }
+}

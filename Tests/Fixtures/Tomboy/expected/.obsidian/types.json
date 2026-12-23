@@ -1,0 +1,7 @@
+{
+  "types" : {
+    "created" : "datetime",
+    "tags" : "tags",
+    "updated" : "datetime"
+  }
+}

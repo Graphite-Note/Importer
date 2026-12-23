@@ -1,0 +1,10 @@
+{
+  "types" : {
+    "archived" : "checkbox",
+    "color" : "text",
+    "created" : "datetime",
+    "pinned" : "checkbox",
+    "tags" : "tags",
+    "updated" : "datetime"
+  }
+}

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
+<en-export export-date="20241001T120000Z" application="Evernote" version="10.100.0">
+  <note>
+    <title>Garden plan: spring &amp; summer</title>
+    <created>20240305T081500Z</created>
+    <updated>20240306T170000Z</updated>
+    <tag>garden</tag><tag>spring 2024</tag>
+    <note-attributes><latitude>47.37</latitude><longitude>8.54</longitude><author>Ada Example</author><source>desktop.mac</source><source-url>https://example.com/garden</source-url></note-attributes>
+    <content><![CDATA[<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd"><en-note><h1>Beds</h1><div>Two <b>raised</b> beds, <i>north</i> side, <u>watered</u> by <s>hand</s> hose.</div><div><br/></div>
+<div>Soil from <a href="https://example.com/soil?a=1&amp;b=2">the shop</a>, see <a href="evernote:///view/1/s1/aaaa/aaaa/">Seeds</a> and <a href="evernote:///view/1/s1/bbbb/bbbb/">An older note</a>.</div>
+<div><span style="--en-highlight:yellow;background-color: #ffef9e;">Order early</span>, <span style="--en-highlight:green;background-color: #bdf0c0;">after frost</span>, <span style="color:rgb(224, 90, 82);">not in July</span>.</div>
+<h2>To do</h2><div><en-todo checked="true"/>Measure</div><div><en-todo checked="false"/>Buy wood</div>
+<ul><li><div>Tomatoes</div><ul><li><div>Cherry</div></li></ul></li><li><div>Beans</div></li></ul>
+<ol><li><div>Dig</div></li><li><div>Plant</div></li></ol>
+<ul style="--en-todo:true;"><li style="--en-checked:true;"><div>Compost</div></li><li style="--en-checked:false;"><div>Mulch</div></li></ul>
+<div style="--en-codeblock:true;box-sizing: border-box;"><div>water = 2 * beds</div><div><br/></div><div>if dry: water += 1</div></div>
+<table><tbody><tr><td><div>Bed</div></td><td><div>Plant</div></td></tr><tr><td><div>A</div></td><td><div>Peas | beans</div></td></tr></tbody></table>
+<hr/><div><en-media hash="e6020e19d1e5528554268231b682a5b9" type="image/png" width="120"/></div><div><en-media hash="1bbc324fd49ac1b6e692f4520dcc42d7" type="application/pdf"/></div>
+<div style="--en-task-group:true; --en-id:group-1;"><br/></div></en-note>]]></content>
+    <task><title>Call the nursery</title><created>20240305T081500Z</created><updated>20240305T081500Z</updated><taskStatus>open</taskStatus><taskFlag>true</taskFlag><sortWeight>A</sortWeight><noteLevelID>t1</noteLevelID><taskGroupNoteLevelID>group-1</taskGroupNoteLevelID><dueDate>20240310T170000Z</dueDate></task><task><title>Clean tools</title><taskStatus>completed</taskStatus><sortWeight>B</sortWeight><taskGroupNoteLevelID>group-1</taskGroupNoteLevelID></task><resource><data encoding="base64">
+iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGN4EBUERAwQCgAtlgYx
+nZsMwQAAAABJRU5ErkJggg==
+</data><mime>image/png</mime><width>120</width><height>120</height><resource-attributes><file-name>bed: north.png</file-name></resource-attributes></resource><resource><data encoding="base64">
+JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZz4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEg
+MCBSPj4KJSVFT0YK
+</data><mime>application/pdf</mime><resource-attributes><file-name>Plan.pdf</file-name></resource-attributes></resource>
+  </note>
+  <note>
+    <title>Seeds</title>
+    <created>20240305T081500Z</created>
+    <updated>20240306T170000Z</updated>
+    
+    <note-attributes></note-attributes>
+    <content><![CDATA[<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd"><en-note><div>Back to <a href="evernote:///view/1/s1/cccc/cccc/">Garden plan: spring &amp; summer</a>.</div><div><en-media hash="2b73c330b9db63aeb666a3e0634f283d" type="image/png"/></div><div><en-media hash="00000000000000000000000000000000" type="image/png"/></div><div><en-crypt cipher="AES" length="128" hint="cat">c2VjcmV0</en-crypt></div></en-note>]]></content>
+    <resource><data encoding="base64">
+iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOwqbgDRAwQCgApTgZB
+t/BmsAAAAABJRU5ErkJggg==
+</data><mime>image/png</mime><resource-attributes></resource-attributes></resource>
+  </note>
+</en-export>

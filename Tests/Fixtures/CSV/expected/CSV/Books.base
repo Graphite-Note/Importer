@@ -1,0 +1,18 @@
+filters: file.folder == "CSV/Books"
+formulas:
+  title: file.asLink(if(note.title, note.title, file.basename))
+properties:
+  formula.title:
+    displayName: Title
+views:
+  - type: table
+    name: Books
+    order:
+      - formula.title
+      - Author
+      - Pages
+      - Read
+      - Finished
+      - tags
+      - Notes
+      - ISBN

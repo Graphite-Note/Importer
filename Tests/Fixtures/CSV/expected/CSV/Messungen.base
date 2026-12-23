@@ -1,0 +1,12 @@
+filters: file.folder == "CSV/Messungen"
+properties:
+  file.name:
+    displayName: Name
+views:
+  - type: table
+    name: Messungen
+    order:
+      - file.name
+      - Wert
+      - Datum
+      - Notiz

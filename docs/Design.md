@@ -4,11 +4,11 @@ File: Design.md
 Layer: Documentation
 Description: How the Importer is built: its layers, what the host provides, how it reaches Graphite (linked first,
              a downloadable WebAssembly plugin later), how Notion is read and what it does better than Obsidian's
-             Importer.
+             Importer, how the other apps' exports are read, what each keeps and loses, and what is uncertain.
 
 Authors: Bahey Shalash
-Version: 0.13
-Date: 28/11/2026
+Version: 0.14
+Date: 22/12/2026
 -->
 
 # Design
@@ -29,6 +29,7 @@ Decided 2026-11-26: the importers are written in Swift in this repository instea
 | --- | --- |
 | `ImporterCore` | Vault file names (`VaultFileName`), the names taken in a folder (`VaultFolderNames`), vault paths (`VaultPath`), the destination (`ImportDestination`). The source read by range (`RandomAccessSource`), zip archives with zip64 (`ZipArchive`), a DEFLATE decoder (`Inflater`) and CRC-32, the files of an export across its parts and nested zips (`ExportFileTree`), temporary storage for compressed nested zips (`TemporaryStorage`). An HTML reader (`HTMLDocument`), CSV tables (`CSVTable`). The model of a note (`MarkdownBlock`, `MarkdownInline`) and its writer (`MarkdownWriter`), front matter and property types (`FrontMatter`, `PropertyType`), bases (`BaseFile`), the import report (`ImportReport`). The text functions the importers took from Foundation, written for the standard library (`TextFunctions`: trimming, replacing, splitting and finding text scalar by scalar, percent escapes, web addresses), each tested against Foundation's. |
 | `NotionImport` | Notion's export names (`NotionExportEntryName`), the HTML export (`NotionHTMLImporter`, `NotionVaultPlan`, `NotionPageReader`, `NotionPropertyReader`, `NotionDateParser`). Notion's API (`NotionAPIClient`, `NotionAPIImporter`, `NotionAPIPageReader`, `NotionAPIPropertyReader`, `NotionAPIBaseWriter`), its formulas and rollups in Bases' formula language (`NotionFormulaConverter`, `NotionRollupConverter`). |
+| `NoteAppImport` | The other note apps' exports. One importer a format (`EvernoteImporter`, `TextBundleImporter`, `KeepImporter`, `RoamImporter`, `LogseqImporter`, `PlainFilesImporter`, `TomboyImporter`, `AppleJournalImporter`), what they share (`ImportSession`: names, links, writes and report; `HTMLContentReader`; `MarkdownRewriter`; `OutlineWriter`), and `AppImporter`, which recognises whose an export is and hands it to its importer, Notion's among them. |
 | `ImporterFileSystem` | Files on disk, with Foundation: a file read by range (`FileRandomAccessSource`), a vault folder (`FolderImportDestination`), temporary files in a folder (`FolderTemporaryStorage`), an unpacked export (`ExportFileTree.reading(folder:)`). For the hosts that link the package, the command and the tests. |
 | `ImporterCommand` | The `importer` command, for manual runs: imports into a folder on disk. |
 | `Plugin/` (a package of its own) | `ImporterWasm`, the WebAssembly module's exports and host calls, and the JavaScript plugin around it. |
@@ -103,11 +104,51 @@ An internal integration's token (`ntn_…`), kept by the host (the Keychain in G
 
 Each row is a plan until the import of the test workspace shows it.
 
+## The other note apps
+
+All are in one module, `NoteAppImport`, not a module each: they share most of their code (names, links, HTML, outlines, the report), each is a few hundred lines, and one entry point has to know them all to tell them apart. A host that wants Notion alone still links `NotionImport` by itself, as the plugin does.
+
+`AppImporter.recognise` tells the format from the names of the files, and from the first bytes of at most twelve of them where two formats share an extension (`.json`: Google Keep and Roam; `.html`: Notion and plain pages; `.note`). `AppImporter.importExport` imports with the format recognised or with the one named. The files a person picks go through `ExportFileTree.reading(picked:)`: it opens zips by their first bytes whatever their name, takes any other file as it is, and reads folders, a `.textbundle` among them, which is a folder shown as one file.
+
+Every importer first claims a place for each note and file, then converts and writes, so a link is written knowing its target. A link names a file alone, or its vault path when two files of the import share the name. Notes in an app's trash are left out and reported, unless the host asks for them. Times are written in the person's time zone when the host gives it, else in UTC, which the report says.
+
+| Format | Kept | Changed or left out, and reported |
+| --- | --- | --- |
+| Evernote (`.enex`, a folder a notebook) | Headings, styles, colors, highlights, lists, check boxes, tasks with due date, flag and reminders, tables, code, files (decoded in pieces, matched by MD5), tags, dates, author, place, source address, reminders. Links between notes, by the title they show | Encrypted text. A link whose text is no note's title keeps opening Evernote. Merged cells. The app a note came from |
+| TextBundle, TextPack, Bear (`.bear2bk`) | The Markdown as written; Bear's tags of several words, highlights, underline, picture widths, links to notes and headings; dates, pinned, archived (a folder `Archive`), files | Encrypted notes. Files the text does not show go at its end |
+| Google Keep (Takeout) | Text, bold and italic where the export has them, lists with check marks, labels, color, pinned, archived, times, files, link previews | The people a note is shared with |
+| Roam Research (JSON) | Blocks as nested lists, headings, tasks, references and embeds as links to block identifiers, tables, attributes at a page's start as properties, days as `Daily notes/2024-03-05` | Queries and other components, kept as code. Files stay on Roam's servers. Pages without content get no note |
+| Logseq (its folder) | The same, with tasks' priorities, scheduled and due days and repeats in the Tasks plugin's signs, page properties, aliases, namespaces as folders, assets with their widths, `#+BEGIN` blocks as quotes, callouts and code | Queries and macros, kept as code. Clocked times, display properties, whiteboards, Org pages, settings. DOING, NOW and WAITING are open tasks with that word |
+| Markdown folders | Everything as written. A link is rewritten only where a name made safe, or the import's folder, would break it | Folders that start with a dot |
+| HTML files | The page's content, title, author, description, keywords, address, files beside it and pictures inside it | Scripts, styles, forms |
+| CSV | A base over a folder of notes, a note a row. Numbers, check boxes, dates and tags are told from a column's values, a column `content`, `body`, `text` or `markdown` is the notes' text | Dates that may be day/month or month/day stay text |
+| Tomboy and Gnote (`.note`) | Styles, sizes as headings, lists, links, notebooks as folders, tags, dates | Small text, templates, the Backup folder |
+| Apple Journal | Text, day, title, pictures, films, recordings | The files with details of suggestions |
+| Samsung Notes (`.sdocx`) | Nothing: refused with what to export instead, as the format is not published | |
+
+### What is uncertain
+
+Only some of these formats are documented by their makers. Each reader takes what it knows and leaves an unknown part out with a report, and these details rest on what exports show, not on a published description:
+
+- Evernote: the `task` elements and the `--en-…` styles (`--en-codeblock`, `--en-task-group`, `--en-todo`, `--en-highlight`, `--en-syntaxLanguage`).
+- Bear: the keys under `net.shinyfrog.bear` and the form of their dates, `::highlight::` and the colored circles in `==🟢highlight==`, `~underline~`, the comment with a picture's width.
+- Google Keep: every key; Google publishes none.
+- Roam: the whole file; the key of a numbered view (`view-type`) above all.
+- Logseq: how a page's properties and an order list are written, which its documentation shows by example.
+- Tomboy: the elements inside a note's text.
+- Apple Journal: the classes of the pages (`pageHeader`, `title`), and the names of the files. A header is read as a date in English alone; in another language it stays in the text, and the date comes from the file's name.
+
+### Damaged and hostile exports
+
+A file that is cut short gives the notes before the cut and a report of it. Text that is no UTF-8 is read as UTF-16 by its byte order mark, else as Windows-1252, which the report says. Titles and names go through `VaultFileName` and `VaultPath`, so none leads outside the import's folder. Nesting is limited where a reader calls itself (72 elements of HTML, 100 blocks of an outline): what is deeper is kept at that depth, or, in Roam's JSON, its page is reported and the others imported.
+
 ## Tests
 
 Swift Testing, on macOS and Linux, and a WebAssembly build of `ImporterCore` and `NotionImport` and of the plugin's module (Embedded Swift and the standard library), each module importing the test exports in Node with the result compared byte for byte with the `importer` command's, for every push. Each format is tested on material made for the purpose or published under a license that allows it, never on personal notes. Notion's HTML import is tested on Obsidian Importer's own test exports (`Tests/Fixtures/Notion`), compared file by file with an expected vault and line by line with upstream's expected notes, every difference explained, and on exports made by the tests for databases, CSV rows, nested parts, long titles, names already in the vault and paths that leave the export.
 
 ## Known limits
+
+- The other apps' formats: reference links (`[text][name]`) and HTML inside a Markdown folder's notes are not rewritten when a name changes. A CSV table in a folder of Markdown notes or web pages is copied, not made a base. A page of Roam or a web page is held in memory whole, up to 128 MB and 64 MB. A heading block of Roam or Logseq becomes a heading, its blocks a list below it, and the blocks after it follow in the same list. Importing again writes new notes beside the earlier ones: only Notion's API import updates.
 
 - Embedded Swift has no weak references: there `HTMLNode.parent` is `unowned(unsafe)`, so a node must not outlive its document, which the importers never let happen. Embedded Swift also describes only the errors it is told of: a host's own error reaches the report as `ReportedError` with its words.
 - Without `appendBinary` the plugin API writes a file whole, so the plugin holds an attachment in the web view's memory until its last piece, about twice its size at the write. With it, an attachment costs the web view about 16 MB at a time.

@@ -8,8 +8,8 @@
  *              link resolved by page identifier.
  *
  * Authors: Bahey Shalash
- * Version: 0.6
- * Date: 28/11/2026
+ * Version: 0.7
+ * Date: 22/12/2026
  */
 
 import ImporterCore
@@ -173,58 +173,12 @@ public struct NotionHeldFile: Equatable, Sendable {
 
     /// The type and bytes of a `data:` address (`data:image/png;base64,iVBOR…`), `nil` when it holds nothing readable.
     static func decode(dataAddress address: String) -> (mediaType: String, bytes: [UInt8])? {
-        guard address.lowercased().hasPrefix("data:"), let comma = address.firstIndex(of: ",") else { return nil }
-        let header = address[address.index(address.startIndex, offsetBy: 5)..<comma].lowercased()
-        let payload = String(address[address.index(after: comma)...])
-        let mediaType = header.split(separator: ";").first.map { String($0).trimmingSpaces() } ?? ""
-        let bytes: [UInt8]?
-        if header.hasSuffix(";base64") {
-            bytes = base64Decoded(payload)
-        } else {
-            bytes = (payload.percentDecoded ?? payload).utf8.map { $0 }
-        }
-        guard let bytes, !bytes.isEmpty else { return nil }
-        return (mediaType.isEmpty ? "text/plain" : mediaType, bytes)
+        MediaType.contents(ofDataAddress: address)
     }
 
     /// The extension a file of `mediaType` is named with.
     static func pathExtension(ofMediaType mediaType: String) -> String {
-        let known: [String: String] = [
-            "image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg", "image/gif": "gif", "image/webp": "webp",
-            "image/svg+xml": "svg", "image/bmp": "bmp", "image/avif": "avif", "image/heic": "heic",
-            "application/pdf": "pdf", "text/plain": "txt", "text/html": "html", "text/csv": "csv",
-            "audio/mpeg": "mp3", "audio/wav": "wav", "video/mp4": "mp4", "video/webm": "webm",
-        ]
-        if let known = known[mediaType] { return known }
-        let subtype = mediaType.split(separator: "/").last.map(String.init) ?? ""
-        return !subtype.isEmpty && subtype.count <= 5 && subtype.allSatisfy({ $0.isLetter || $0.isNumber }) ? subtype : "bin"
-    }
-
-    /// The bytes of base64 text, the URL-safe alphabet and spaces allowed, `nil` for text that is not base64.
-    static func base64Decoded(_ text: String) -> [UInt8]? {
-        var bytes: [UInt8] = []
-        var buffer: UInt32 = 0
-        var bitCount = 0
-        for unit in text.utf8 {
-            let value: UInt32
-            switch unit {
-            case UInt8(ascii: "A")...UInt8(ascii: "Z"): value = UInt32(unit - UInt8(ascii: "A"))
-            case UInt8(ascii: "a")...UInt8(ascii: "z"): value = UInt32(unit - UInt8(ascii: "a")) + 26
-            case UInt8(ascii: "0")...UInt8(ascii: "9"): value = UInt32(unit - UInt8(ascii: "0")) + 52
-            case UInt8(ascii: "+"), UInt8(ascii: "-"): value = 62
-            case UInt8(ascii: "/"), UInt8(ascii: "_"): value = 63
-            case UInt8(ascii: "="): return bytes
-            case UInt8(ascii: " "), UInt8(ascii: "\n"), UInt8(ascii: "\r"), UInt8(ascii: "\t"): continue
-            default: return nil
-            }
-            buffer = (buffer << 6) | value
-            bitCount += 6
-            if bitCount >= 8 {
-                bitCount -= 8
-                bytes.append(UInt8((buffer >> UInt32(bitCount)) & 0xFF))
-            }
-        }
-        return bytes
+        MediaType.pathExtension(of: mediaType)
     }
 }
 

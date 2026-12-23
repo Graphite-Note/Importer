@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
+<en-export export-date="20241001T120000Z" application="Evernote" version="10.100.0">
+  <note>
+    <title>Seeds</title>
+    <created>20240305T081500Z</created>
+    <updated>20240306T170000Z</updated>
+    <tag>food</tag>
+    <note-attributes></note-attributes>
+    <content><![CDATA[<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd"><en-note><div>Sesame <code>40 g</code></div></en-note>]]></content>
+    
+  </note>
+  <note>
+    <title></title>
+    <created>20240305T081500Z</created>
+    <updated>20240306T170000Z</updated>
+    
+    <note-attributes></note-attributes>
+    <content><![CDATA[<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd"><en-note><div>No title here</div></en-note>]]></content>
+    
+  </note>
+</en-export>
