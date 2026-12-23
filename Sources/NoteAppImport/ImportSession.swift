@@ -7,7 +7,7 @@
  *              shortest name that is one file's alone.
  *
  * Authors: Bahey Shalash
- * Version: 0.2
+ * Version: 0.3
  * Date: 23/12/2026
  */
 
@@ -72,8 +72,8 @@ public enum AppImportError: Error, Equatable, Sendable, CustomStringConvertible 
         case .unsupported(let reason): return reason
         case .notRecognised:
             return "No note app's export was recognised in this file. The exports read are Notion (HTML), Evernote (.enex), Bear "
-                + "(.bear2bk) and TextBundle, Google Keep (Google Takeout), Roam Research (JSON), Logseq, Apple Journal, Tomboy, and "
-                + "folders of Markdown, HTML or CSV files."
+                + "(.bear2bk) and TextBundle, Google Keep (Google Takeout), Roam Research (JSON), Logseq, Apple Journal, Tomboy, "
+                + "Apple Notes (the Mac's folder group.com.apple.notes), and folders of Markdown, HTML or CSV files."
         }
     }
 }
@@ -87,24 +87,38 @@ struct ReaderFinding: Equatable, Sendable {
 /// The findings of one note, each said once, with how many times it happened.
 struct ReaderFindings: Sendable {
     private(set) var counted: [(finding: ReaderFinding, count: Int)] = []
+    /// What is left out of many notes alike and is said once for the whole import.
+    private(set) var saidOnce: Set<String> = []
+    /// The most different findings kept of one note.
+    private static let maximumCount = 200
 
     mutating func add(_ severity: ImportReport.Severity, _ message: String) {
         let finding = ReaderFinding(severity: severity, message: message)
         if let index = counted.firstIndex(where: { $0.finding == finding }) {
             counted[index].count += 1
+        } else if counted.count >= ReaderFindings.maximumCount {
+            // Only a damaged or crafted note has so many different ones, and each is compared with all before it.
+            let rest = ReaderFinding(severity: .simplified, message: "more was found in this note than the report lists")
+            if counted.last?.finding == rest { counted[counted.count - 1].count += 1 } else { counted.append((rest, 1)) }
         } else {
             counted.append((finding, 1))
         }
     }
 
+    /// Notes that something was left out, said once for the whole import: the messages must be few.
+    mutating func addOnce(_ message: String) {
+        saidOnce.insert(message)
+    }
+
     mutating func add(_ other: ReaderFindings) {
+        saidOnce.formUnion(other.saidOnce)
         for (finding, count) in other.counted {
             for _ in 0..<count { add(finding.severity, finding.message) }
         }
     }
 
     var isEmpty: Bool {
-        counted.isEmpty
+        counted.isEmpty && saidOnce.isEmpty
     }
 }
 
@@ -238,6 +252,7 @@ struct ImportSession {
     }
 
     mutating func record(_ findings: ReaderFindings, at path: VaultPath?) {
+        for message in findings.saidOnce.sorted() { recordOnce(.simplified, message) }
         for (finding, count) in findings.counted {
             report.record(finding.severity, at: path, count == 1 ? finding.message : "\(finding.message) (\(count) times)")
         }

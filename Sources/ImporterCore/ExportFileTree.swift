@@ -4,11 +4,11 @@
  * Layer: Core
  * Description: The files of an export, whatever holds them: one or more zip archives (with the zips nested inside
  *              them read the same way) or a folder the export was unpacked into (read by ImporterFileSystem). Each
- *              file is read piece by piece when its turn comes.
+ *              file is read piece by piece when its turn comes, or by range where a format needs it (a database).
  *
  * Authors: Bahey Shalash
- * Version: 0.4
- * Date: 22/12/2026
+ * Version: 0.5
+ * Date: 23/12/2026
  */
 
 /// A reader of one export file's bytes, piece by piece.
@@ -27,13 +27,17 @@ public struct ExportFile: Sendable {
     public let size: UInt64
     /// Where the file came from, for messages: the archive and the path in it.
     public let origin: String
+    /// Opens the file for reading by range, `nil` where its holder can only read it from its start.
+    private let sourceOpener: (@Sendable () async throws -> any RandomAccessSource)?
     private let opener: @Sendable () async throws -> any ExportFileReading
 
     public init(pathComponents: [String], size: UInt64, origin: String,
+                sourceOpener: (@Sendable () async throws -> any RandomAccessSource)? = nil,
                 opener: @escaping @Sendable () async throws -> any ExportFileReading) {
         self.pathComponents = pathComponents
         self.size = size
         self.origin = origin
+        self.sourceOpener = sourceOpener
         self.opener = opener
     }
 
@@ -49,12 +53,27 @@ public struct ExportFile: Sendable {
 
     /// The same file at another path, such as its path without the folder an export wraps everything in.
     public func relocated(to pathComponents: [String]) -> ExportFile {
-        ExportFile(pathComponents: pathComponents, size: size, origin: origin, opener: opener)
+        ExportFile(pathComponents: pathComponents, size: size, origin: origin, sourceOpener: sourceOpener, opener: opener)
     }
 
     /// A reader of the file's bytes.
     public func openReader() async throws -> any ExportFileReading {
         try await opener()
+    }
+
+    /// Whether the file is read by range where it lies, without a copy.
+    package var isReadInPlace: Bool {
+        sourceOpener != nil
+    }
+
+    /// The file read by range, as a database is: where it lies when its holder can (a file on disk, one picked by
+    /// itself), else from a copy in `temporaryStorage` (a file compressed in a zip).
+    public func randomAccessSource(temporaryStorage: any TemporaryStorage) async throws -> any RandomAccessSource {
+        if let sourceOpener { return try await sourceOpener() }
+        var reader = try await openReader()
+        let copy = try await temporaryStorage.makeFile()
+        while let piece = try await reader.read() { try await copy.append(piece) }
+        return try await copy.finish()
     }
 
     /// All of the file's bytes, refused when it is larger than `maximumSize`.
@@ -128,7 +147,7 @@ public struct ExportFileTree: Sendable {
                 try await collect(archive, named: name, under: packageFolder(of: archive, named: name), depth: 0, depthLimit: 2,
                                   temporaryStorage: temporaryStorage, files: &files, skipped: &skipped)
             } else {
-                files.append(ExportFile(pathComponents: [name], size: source.size, origin: name) { SourceReader(source: source) })
+                files.append(ExportFile(pathComponents: [name], size: source.size, origin: name, sourceOpener: { source }, opener: { SourceReader(source: source) }))
             }
         }
         return ExportFileTree(files: files, skippedEntries: skipped)

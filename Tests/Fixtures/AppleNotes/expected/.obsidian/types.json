@@ -1,0 +1,7 @@
+{
+  "types" : {
+    "created" : "datetime",
+    "pinned" : "checkbox",
+    "updated" : "datetime"
+  }
+}

@@ -6,8 +6,8 @@
  *              the highlight or the mark nearest to it, and the grays that are only a page's default text left out.
  *
  * Authors: Bahey Shalash
- * Version: 0.1
- * Date: 22/12/2026
+ * Version: 0.2
+ * Date: 23/12/2026
  */
 
 import ImporterCore
@@ -18,6 +18,11 @@ struct CSSColor: Equatable {
     var red: Int
     var green: Int
     var blue: Int
+
+    /// A color of three parts from 0 to 255.
+    init(red: Int, green: Int, blue: Int) {
+        (self.red, self.green, self.blue) = (red, green, blue)
+    }
 
     /// The color `text` names (`#e05a52`, `#e52`, `rgb(224, 90, 82)`, `red`), `nil` for one that is transparent or not known.
     init?(_ text: String) {

@@ -3,10 +3,10 @@
  * --------------------------------
  * Layer: File system
  * Description: The files of an export picked on disk (files, zips, or a folder already unpacked), each read piece by
- *              piece when its turn comes.
+ *              piece when its turn comes, or by range where a format needs it.
  *
  * Authors: Bahey Shalash
- * Version: 0.2
+ * Version: 0.3
  * Date: 23/12/2026
  */
 
@@ -37,9 +37,8 @@ extension ExportFileTree {
             }
             guard values.isRegularFile == true else { continue }
             let size = UInt64(values.fileSize ?? 0)
-            files.append(ExportFile(pathComponents: relative, size: size, origin: relative.joined(separator: "/")) {
-                try FolderFileReader(url: url)
-            })
+            files.append(ExportFile(pathComponents: relative, size: size, origin: relative.joined(separator: "/"),
+                                    sourceOpener: { try FileRandomAccessSource(url: url) }, opener: { try FolderFileReader(url: url) }))
         }
         files.sort { $0.path < $1.path }
         return ExportFileTree(files: files, skippedEntries: skipped)

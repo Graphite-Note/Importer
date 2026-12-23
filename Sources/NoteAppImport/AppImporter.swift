@@ -6,8 +6,8 @@
  *              app's importer.
  *
  * Authors: Bahey Shalash
- * Version: 0.1
- * Date: 22/12/2026
+ * Version: 0.2
+ * Date: 23/12/2026
  */
 
 import ImporterCore
@@ -26,6 +26,8 @@ public enum ExportFormat: String, CaseIterable, Sendable {
     case roam
     case logseq
     case appleJournal = "apple-journal"
+    /// The library of Notes on the Mac, its folder rather than an export.
+    case appleNotes = "apple-notes"
     case tomboy
     /// Samsung Notes' own files, which are recognised to say why they are not read.
     case samsungNotes = "samsung-notes"
@@ -44,6 +46,7 @@ public enum ExportFormat: String, CaseIterable, Sendable {
         case .roam: return "Roam Research"
         case .logseq: return "Logseq"
         case .appleJournal: return "Apple Journal"
+        case .appleNotes: return "Apple Notes"
         case .tomboy: return "Tomboy"
         case .samsungNotes: return "Samsung Notes"
         case .markdown: return "Markdown"
@@ -67,6 +70,8 @@ public enum AppImporter {
         func has(_ name: String) -> Bool { extensions[name] != nil }
         func hasFolder(_ names: [String]) -> Bool { files.contains { $0.pathComponents.dropLast().contains(where: { names.contains($0) }) } }
 
+        // First, as the library holds the files of its notes, which may be of any kind.
+        if files.contains(where: { $0.name.lowercased() == AppleNotesImporter.databaseName.lowercased() }) { return .appleNotes }
         if has("enex") { return .evernote }
         if has("textpack") || has("bear2bk") || has("bearbk") || files.contains(where: { $0.pathComponents.dropLast().contains(where: { $0.lowercased().hasSuffix(".textbundle") }) }) {
             return .textBundle
@@ -129,7 +134,7 @@ public enum AppImporter {
 
     /// Imports `tree` into `destination` with the importer of its format, or of `format` when the host names one.
     ///
-    /// `temporaryStorage` holds notes packed in zips of their own while they are read. `exportYear` is the year Notion's
+    /// `temporaryStorage` holds notes packed in zips of their own, and a database inside a zip, while they are read. `exportYear` is the year Notion's
     /// dates without one are read in.
     public static func importExport(_ tree: ExportFileTree, as format: ExportFormat? = nil, into destination: any ImportDestination,
                                     options: AppImportOptions, temporaryStorage: any TemporaryStorage, exportYear: Int) async throws -> AppImportResult {
@@ -152,6 +157,7 @@ public enum AppImporter {
         case .roam: return try await RoamImporter.importExport(tree, into: destination, options: options)
         case .logseq: return try await LogseqImporter.importExport(tree, into: destination, options: options)
         case .appleJournal: return try await AppleJournalImporter.importExport(tree, into: destination, options: options)
+        case .appleNotes: return try await AppleNotesImporter.importExport(tree, into: destination, options: options, temporaryStorage: temporaryStorage)
         case .tomboy: return try await TomboyImporter.importExport(tree, into: destination, options: options)
         case .samsungNotes:
             throw AppImportError.unsupported("Samsung Notes' own files (.sdocx) are not read: Samsung does not publish what they hold. In Samsung Notes, choose "

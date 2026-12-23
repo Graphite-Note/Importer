@@ -6,7 +6,7 @@ Description: What the Importer is, what a Notion page looks like imported, its s
              lives.
 
 Authors: Bahey Shalash
-Version: 0.8
+Version: 0.9
 Date: 23/12/2026
 -->
 
@@ -14,7 +14,7 @@ Date: 23/12/2026
 
 Turns the exports of other note apps into an ordinary vault: Markdown notes, [Obsidian Bases](https://help.obsidian.md/bases) for databases, and attachments as files, so the result works the same in [Graphite](https://github.com/Graphite-Note/Graphite) and in Obsidian. Written in Swift with the standard library alone, and Foundation only for files on disk. It knows no app: the host gives it the export to read, the place to write and, for imports over the network, the way to send requests.
 
-It reads Notion, from its HTML export and from its API, and the exports of Evernote, Bear and TextBundle, Google Keep, Roam Research, Logseq, Apple Journal and Tomboy, and folders of Markdown, HTML and CSV files. Airtable it reads through its Web API. Apple Notes and OneNote, which Obsidian's [Importer](https://github.com/obsidianmd/obsidian-importer) reads as well, are not read yet.
+It reads Notion, from its HTML export and from its API, and the exports of Evernote, Bear and TextBundle, Google Keep, Roam Research, Logseq, Apple Journal and Tomboy, the library of Apple Notes on the Mac, and folders of Markdown, HTML and CSV files. Airtable it reads through its Web API. OneNote, which Obsidian's [Importer](https://github.com/obsidianmd/obsidian-importer) reads as well, is not read yet.
 
 ## A Notion page, imported
 
@@ -42,7 +42,7 @@ The same notes in Graphite's light appearance: the colors are Notion's, chosen t
 
 ## State
 
-Notion's HTML export and Notion's API import (version 0.7.0). A zip, several `Part-N` zips, a zip of zips or an unpacked folder is read entry by entry, never whole, with a DEFLATE decoder written in Swift. Pages become Markdown notes in the folders Notion nests them in, databases become [Obsidian Bases](https://help.obsidian.md/bases) over their rows, rows become notes with typed properties (added to `.obsidian/types.json`), attachments are copied in pieces next to their notes, links between pages are resolved by page identifier, and an import report note lists what was written, simplified and left out. Notion's Markdown & CSV export is refused with the reason.
+Notion's HTML export and Notion's API import (version 0.8.0). A zip, several `Part-N` zips, a zip of zips or an unpacked folder is read entry by entry, never whole, with a DEFLATE decoder written in Swift. Pages become Markdown notes in the folders Notion nests them in, databases become [Obsidian Bases](https://help.obsidian.md/bases) over their rows, rows become notes with typed properties (added to `.obsidian/types.json`), attachments are copied in pieces next to their notes, links between pages are resolved by page identifier, and an import report note lists what was written, simplified and left out. Notion's Markdown & CSV export is refused with the reason.
 
 Through Notion's API (since 0.3.0), with an internal integration's token that the host keeps and adds to its requests, the importer never seeing it: pages and blocks read page by page into the same notes, databases as bases with Notion's table, board, gallery and list views, their filters, sorts and groups, formulas and rollups converted to Bases formulas (with what Bases lacks reported), linked database views as views of the base they show, files Notion holds downloaded in ranges while their page is written, and Notion's limit of three requests a second kept, with waits on 429 and 5xx. Importing again into an earlier import's folder finds each note by its `notion-id`, replaces only what nobody edited since, and reports what it kept. A page's cover is its `banner` property, which Graphite and the Banners and Pixel Banner plugins draw.
 
@@ -57,7 +57,10 @@ The other note apps' exports (since 0.6.0) are read by `NoteAppImport`, one impo
 | Logseq | the graph's folder, Markdown |
 | Apple Journal | the folder or `.zip` it exports |
 | Tomboy, Gnote | the folder of `.note` files |
+| Apple Notes | the folder `group.com.apple.notes`, or a copy of it (see below) |
 | Anything else | a folder or `.zip` of Markdown, HTML or CSV files |
+
+Apple Notes has no export of all notes, so its library is read itself (since 0.8.0): the folder `~/Library/Group Containers/group.com.apple.notes`, best a copy made with Notes quit. In the Finder, Go › Go to Folder opens `~/Library/Group Containers`. The folder is only read: the database is neither written to nor locked, and what Notes still keeps in its write-ahead log is read with it. Folders become folders, notes keep their headings, styles, lists, check lists, tables, tags, links to each other, pictures and files, and drawings and scans come as the picture or PDF that Notes keeps of them. Notes locked with a password are named in the report and not imported, those in Recently Deleted are counted. It has been tested on libraries made up after published descriptions, Apple publishing none, and never on a real one. For a few notes, Notes on macOS 26 and later exports a note as Markdown (File › Export as › Markdown), and the import of Markdown folders takes that. What is kept and what is uncertain is in [docs/Design.md](docs/Design.md#apple-notes).
 
 Airtable has no export that holds a whole base, so it is read through its Web API (since 0.7.0), with a personal access token that the host keeps and adds to its requests, the importer never seeing it: a folder for each base, for each table a base over a note for each record, with typed properties, links between records as wiki links, attachments downloaded beside the notes, and grids, galleries and kanbans as table, cards and Kanban views. Airtable's API gives the names and types of the views alone, so their filters, sorts and groups cannot be kept, which the report says. It has been tested on made-up answers written after Airtable's documentation, never on a real Airtable base. The fields and what becomes of each are in [docs/Design.md](docs/Design.md#airtable).
 
@@ -70,7 +73,7 @@ Since 0.2.0 the importers use the Swift standard library alone, no Foundation, a
 ## Using it
 
 ```swift
-.package(url: "https://github.com/Graphite-Note/Importer.git", exact: "0.7.0")
+.package(url: "https://github.com/Graphite-Note/Importer.git", exact: "0.8.0")
 ```
 
 and the product `Importer` in a target's dependencies: `ImporterCore`, `NotionImport`, `NoteAppImport` and `ImporterFileSystem`, which reads and writes files on disk with Foundation. `PortableImporter` is the importers without `ImporterFileSystem`, for hosts with no Foundation. An import, with the host's own source and destination in place of the ones on disk:
@@ -114,9 +117,10 @@ For manual runs on real exports, the package also builds a small command. It imp
 swift run importer notion Export.zip --vault ~/Vault --into Notion
 swift run importer auto Notes.enex --vault ~/Vault
 swift run importer recognise Takeout.zip
+swift run importer apple-notes ~/Desktop/group.com.apple.notes --vault ~/Vault --into "Apple Notes"
 ```
 
-`auto` imports in the format it recognises, `recognise` only names it, and a format's own name (`evernote`, `textbundle`, `keep`, `roam`, `logseq`, `markdown`, `html`, `csv`, `tomboy`, `apple-journal`) imports as that one. Several parts are given one after the other, an unpacked export as its folder. `--trash` imports the notes in the app's trash too. The command sends no request, so it imports from neither Notion's nor Airtable's API.
+`auto` imports in the format it recognises, `recognise` only names it, and a format's own name (`evernote`, `textbundle`, `keep`, `roam`, `logseq`, `markdown`, `html`, `csv`, `tomboy`, `apple-journal`, `apple-notes`) imports as that one. Several parts are given one after the other, an unpacked export as its folder. `--trash` imports the notes in the app's trash too. The command sends no request, so it imports from neither Notion's nor Airtable's API.
 
 ## The WebAssembly plugin
 
@@ -132,7 +136,7 @@ Plugin/build-module.sh embedded Plugin/build/importer.wasm
 
 ## Tests
 
-`swift test`, on macOS and Linux, run for every push with a WebAssembly build of the library targets and of the plugin's module, with Embedded Swift and with the standard library, each compared with the linked package on the test exports (`.github/workflows/tests.yml`). The Notion tests import Obsidian Importer's own test exports and API fixtures (`Tests/Fixtures/Notion` and `Tests/Fixtures/NotionAPI`, MIT) and compare the result with an expected vault and with upstream's expected files, every difference explained in each folder's `Differences.md`. The API tests answer requests with a made-up workspace and a clock whose waits pass at once, so they need no network or token, and Airtable's are answered the same way. Each other format has a made-up export in `Tests/Fixtures` with the vault it must import as, and is imported cut short, in other encodings, from random bytes, with names leading outside the vault and nested thousands deep. A made-up Notion export, written by the tests, covers databases, CSV rows, nested parts and the cases the fixtures lack.
+`swift test`, on macOS and Linux, run for every push with a WebAssembly build of the library targets and of the plugin's module, with Embedded Swift and with the standard library, each compared with the linked package on the test exports (`.github/workflows/tests.yml`). The Notion tests import Obsidian Importer's own test exports and API fixtures (`Tests/Fixtures/Notion` and `Tests/Fixtures/NotionAPI`, MIT) and compare the result with an expected vault and with upstream's expected files, every difference explained in each folder's `Differences.md`. The API tests answer requests with a made-up workspace and a clock whose waits pass at once, so they need no network or token, and Airtable's are answered the same way. Each other format has a made-up export in `Tests/Fixtures` with the vault it must import as, and is imported cut short, in other encodings, from random bytes, with names leading outside the vault and nested thousands deep. The library of Apple Notes among them was written by SQLite, and more are written byte by byte by the tests, damaged and crafted ones too. A made-up Notion export, written by the tests, covers databases, CSV rows, nested parts and the cases the fixtures lack.
 
 ## License
 

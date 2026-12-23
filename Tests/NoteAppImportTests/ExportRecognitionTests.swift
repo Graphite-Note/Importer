@@ -6,7 +6,7 @@
  *              with a reason.
  *
  * Authors: Bahey Shalash
- * Version: 0.1
+ * Version: 0.2
  * Date: 23/12/2026
  */
 
@@ -30,6 +30,7 @@ struct ExportRecognitionTests {
         ([("g/logseq/config.edn", "{}"), ("g/pages/a.md", "- x")], .logseq),
         ([("journals/2024_01_01.md", "- x"), ("pages/a.md", "- x")], .logseq),
         ([("AppleJournalEntries/index.html", ""), ("AppleJournalEntries/Entries/a.html", "")], .appleJournal),
+        ([("group.com.apple.notes/NoteStore.sqlite", "SQLite format 3"), ("group.com.apple.notes/Accounts/A/Media/B/Old.enex", "<en-export>")], .appleNotes),
         ([("a.note", "<?xml version=\"1.0\"?><note version=\"0.3\">")], .tomboy),
         ([("a.sdocx", "PK")], .samsungNotes),
         ([("Vault/a.md", "x"), ("Vault/b.csv", "a,b")], .markdown),
@@ -40,7 +41,7 @@ struct ExportRecognitionTests {
         ([], nil),
     ]
 
-    @Test("From names and first bytes", arguments: 0..<19)
+    @Test("From names and first bytes", arguments: 0..<20)
     func recognition(index: Int) async {
         let (files, format) = ExportRecognitionTests.cases[index]
         #expect(await AppImporter.recognise(tree(files)) == format)
